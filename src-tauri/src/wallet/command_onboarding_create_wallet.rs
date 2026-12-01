@@ -7,10 +7,11 @@ use {
             wallet::OnboardingCreateWallet,
         },
     },
-    bip39::{Language, Mnemonic},
     chrono::Utc,
     log::{debug, error, info},
-    smbcloud_wallet_core::derive_keypair::derive_keypair_default,
+    smbcloud_wallet_core::{
+        create_seed_phrase::create_seed_phrase, derive_keypair::derive_keypair_default,
+    },
     smbcloud_wallet_kit_v3::models::storage_key::{
         storage,
         StorageKey::{KeyPairs, Seeds},
@@ -25,8 +26,7 @@ pub fn onboarding_create_wallet(app: AppHandle) -> Result<OnboardingCreateWallet
     debug!("Starting Solana wallet creation");
 
     // Generate a new 12-word mnemonic
-    let mnemonic = Mnemonic::generate_in(Language::English, 12)
-        .map_err(|e| format!("Mnemonic generation failed: {:?}", e))?;
+    let mnemonic = create_seed_phrase(None, Some(12))?;
     let mnemonic_phrase = mnemonic.to_string();
 
     // Derive keypair using helper (account 0)

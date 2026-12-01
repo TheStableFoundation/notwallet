@@ -16,7 +16,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
 base64 = "0.21"
-bip39 = { version = "2", features = ["rand"] }
+bip39 = "2"
 bs58 = "0.5"
 chrono = { version = "0.4", features = ["serde"] }
 
@@ -84,7 +84,9 @@ objc2-foundation = { version = "0.3", features = [
 tauri-build = { version = "2.0.0", features = [] }
 
 [patch.crates-io]
-ring = { git = "https://github.com/setoelkahfi/ring.git", branch = "main" }
+# Fork of ring that re-enables arm64_32-apple-watchos. Pinned to a rev so ring
+# only changes when someone moves it on purpose.
+ring = { git = "https://github.com/setoelkahfi/ring.git", rev = "1846f4072b5aa41ff78300402eb045a2178aea19" }
 
 # Optimise dependencies only. GGUF on-device inference (the AI Chat tab) is
 # unusably slow with unoptimised deps, and mistral.rs/candle do all the heavy
