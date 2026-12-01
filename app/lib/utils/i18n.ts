@@ -18,6 +18,7 @@ export interface Translation {
   chatSendError: string;
   chatClearHistory: string;
   chatStop: string;
+  chatCheckingWallet: string;
   chatDisclaimer: string;
   chatSuggestions: string[];
   welcome: string;
@@ -619,12 +620,14 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatSendError: "Something went wrong. Please try again.",
     chatClearHistory: "Clear conversation",
     chatStop: "Stop",
+    chatCheckingWallet: "Checking your wallet…",
     chatDisclaimer:
-      "Amethyst explains, it doesn't advise. Not financial advice.",
+      "Amethyst explains, it doesn't advise. Not financial advice. Chat stays on your device; wallet lookups go online.",
     chatSuggestions: [
       "What is a stablecoin?",
       "How do I keep my wallet safe?",
       "Why do I need SOL for fees?",
+      "What's in my wallet?",
       "How does a token swap work?",
     ],
   },
@@ -952,12 +955,14 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatSendError: "Något gick fel. Försök igen.",
     chatClearHistory: "Rensa konversation",
     chatStop: "Stoppa",
+    chatCheckingWallet: "Kontrollerar din plånbok…",
     chatDisclaimer:
-      "Amethyst förklarar, men ger inte råd. Inte finansiell rådgivning.",
+      "Amethyst förklarar, men ger inte råd. Inte finansiell rådgivning. Chatten stannar på din enhet; plånboksfrågor hämtas via nätet.",
     chatSuggestions: [
       "Vad är ett stablecoin?",
       "Hur skyddar jag min plånbok?",
       "Varför behöver jag SOL till avgifter?",
+      "Vad finns i min plånbok?",
       "Hur fungerar en token-swap?",
     ],
   },
@@ -1285,11 +1290,13 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatSendError: "Terjadi kesalahan. Coba lagi.",
     chatClearHistory: "Hapus percakapan",
     chatStop: "Hentikan",
-    chatDisclaimer: "Amethyst menjelaskan, bukan memberi nasihat keuangan.",
+    chatCheckingWallet: "Memeriksa dompetmu…",
+    chatDisclaimer: "Amethyst menjelaskan, bukan memberi nasihat keuangan. Obrolan tetap di perangkatmu; pengecekan dompet memakai internet.",
     chatSuggestions: [
       "Apa itu stablecoin?",
       "Bagaimana menjaga dompet tetap aman?",
       "Kenapa perlu SOL untuk biaya?",
+      "Apa isi dompetku?",
       "Bagaimana cara kerja swap token?",
     ],
   },
@@ -1619,12 +1626,14 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatSendError: "May nangyaring mali. Subukan ulit.",
     chatClearHistory: "I-clear ang usapan",
     chatStop: "Ihinto",
+    chatCheckingWallet: "Tinitingnan ang wallet mo…",
     chatDisclaimer:
-      "Nagpapaliwanag si Amethyst — hindi ito financial advice.",
+      "Nagpapaliwanag si Amethyst — hindi ito financial advice. Nasa device mo lang ang chat; online ang pag-check ng wallet.",
     chatSuggestions: [
       "Ano ang stablecoin?",
       "Paano ko poprotektahan ang wallet ko?",
       "Bakit kailangan ng SOL para sa fees?",
+      "Ano ang laman ng wallet ko?",
       "Paano gumagana ang token swap?",
     ],
   },
@@ -1947,11 +1956,13 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatSendError: "حدث خطأ ما. حاول مرة أخرى.",
     chatClearHistory: "مسح المحادثة",
     chatStop: "إيقاف",
-    chatDisclaimer: "أميثيست يشرح ولا يقدّم نصيحة مالية.",
+    chatCheckingWallet: "جارٍ التحقق من محفظتك…",
+    chatDisclaimer: "أميثيست يشرح ولا يقدّم نصيحة مالية. تبقى الدردشة على جهازك، أما الاستعلام عن المحفظة فيتم عبر الإنترنت.",
     chatSuggestions: [
       "ما هي العملة المستقرة؟",
       "كيف أحمي محفظتي؟",
       "لماذا أحتاج SOL لدفع الرسوم؟",
+      "ماذا يوجد في محفظتي؟",
       "كيف تعمل مبادلة العملات؟",
     ],
   },

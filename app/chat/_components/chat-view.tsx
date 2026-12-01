@@ -18,6 +18,9 @@ import {
   CHAT_EVENT_REPLY,
   CHAT_EVENT_STATUS_CHANGED,
   CHAT_EVENT_TEXT_DELTA,
+  CHAT_EVENT_TOOL_FINISHED,
+  CHAT_EVENT_TOOL_STARTED,
+  CHAT_EVENT_WARNING,
   CHAT_GET_HISTORY,
   CHAT_GET_STATUS,
   CHAT_SEND_MESSAGE,
@@ -51,6 +54,7 @@ export default function ChatView() {
     undefined,
   );
   const [thinking, setThinking] = React.useState(false);
+  const [checkingWallet, setCheckingWallet] = React.useState(false);
   // The turn being answered. Events for any other turn are ignored, which is
   // what makes Stop and Clear immediate.
   const turnRef = React.useRef<string | undefined>(undefined);
@@ -66,6 +70,7 @@ export default function ChatView() {
     let unlistenStatus: (() => void) | undefined;
     let unlistenReply: (() => void) | undefined;
     let unlistenDelta: (() => void) | undefined;
+    const unlistenTools: (() => void)[] = [];
     // `listen` is async: the effect can be torn down (StrictMode double-invoke,
     // fast unmount) before it resolves, which would leak the listener and
     // duplicate every reply. Unlisten immediately if that already happened.
@@ -94,6 +99,7 @@ export default function ChatView() {
             if (id !== turnRef.current) return;
             turnRef.current = undefined;
             setThinking(false);
+    setCheckingWallet(false);
             // Replaces the streamed text, if there was any.
             setMessages((prev) => [
               ...prev.filter((m) => m.id !== id),
@@ -115,6 +121,8 @@ export default function ChatView() {
           (event) => {
             const { id, delta } = event.payload;
             if (id !== turnRef.current) return;
+            // Reasoning; the final reply comes without it.
+            if (delta.trimStart().startsWith("<think>")) return;
             setMessages((prev) =>
               prev.some((m) => m.id === id)
                 ? prev.map((m) =>
@@ -125,7 +133,22 @@ export default function ChatView() {
           },
         );
 
+        // Tool events carry no turn id; a stopped turn's are told apart by
+        // there being no turn at all.
+        unlistenTools.push(
+          await listen(CHAT_EVENT_TOOL_STARTED, () =>
+            setCheckingWallet(turnRef.current !== undefined),
+          ),
+          await listen(CHAT_EVENT_TOOL_FINISHED, () =>
+            setCheckingWallet(false),
+          ),
+          await listen<string>(CHAT_EVENT_WARNING, (event) => {
+            debug(`Chat warning: ${event.payload}`);
+          }),
+        );
+
         if (disposed) {
+          unlistenTools.forEach((unlisten) => unlisten());
           unlistenStatus();
           unlistenReply();
           unlistenDelta();
@@ -172,6 +195,7 @@ export default function ChatView() {
       unlistenStatus?.();
       unlistenReply?.();
       unlistenDelta?.();
+      unlistenTools.forEach((unlisten) => unlisten());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -208,6 +232,7 @@ export default function ChatView() {
       logError(`Failed to send chat message: ${e}`);
       turnRef.current = undefined;
       setThinking(false);
+    setCheckingWallet(false);
       setMessages((prev) => [
         ...prev,
         {
@@ -231,6 +256,7 @@ export default function ChatView() {
     const id = turnRef.current;
     turnRef.current = undefined;
     setThinking(false);
+    setCheckingWallet(false);
     // Amethyst forgets a stopped turn, so don't leave half an answer behind.
     setMessages((prev) => prev.filter((m) => m.id !== id));
     await haptics.selection();
@@ -244,6 +270,7 @@ export default function ChatView() {
   const handleClear = async () => {
     turnRef.current = undefined;
     setThinking(false);
+    setCheckingWallet(false);
     await haptics.selection();
     try {
       await invoke(CHAT_CLEAR_HISTORY);
@@ -354,6 +381,11 @@ export default function ChatView() {
         {thinking && !messages.some((m) => m.id === turnRef.current) && (
           <div className="flex justify-start">
             <div className="flex items-center gap-1 rounded-2xl bg-white/90 px-4 py-3 shadow-sm">
+              {checkingWallet && (
+                <span className="mr-2 text-sm text-text-secondary">
+                  {t.chatCheckingWallet}
+                </span>
+              )}
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" />

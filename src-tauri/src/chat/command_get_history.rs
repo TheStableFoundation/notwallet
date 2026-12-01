@@ -3,7 +3,7 @@
 //! Returns what was said in the current conversation.
 
 use {
-    super::{gate::TurnGate, ChatMessagePayload},
+    super::{gate::TurnGate, spoken, ChatMessagePayload},
     ed_agent::{ChatMessage, ChatRole},
     ed_agent_tauri::EdSessions,
     std::sync::Arc,
@@ -21,9 +21,13 @@ fn visible(history: Vec<ChatMessage>) -> Vec<ChatMessagePayload> {
                 ChatRole::Assistant => "assistant",
                 _ => return None,
             };
-            (!msg.content.trim().is_empty()).then(|| ChatMessagePayload {
+            let content = match msg.role {
+                ChatRole::Assistant => spoken(&msg.content),
+                _ => msg.content.as_str(),
+            };
+            (!content.trim().is_empty()).then(|| ChatMessagePayload {
                 role: role.to_string(),
-                content: msg.content,
+                content: content.to_string(),
             })
         })
         .collect()

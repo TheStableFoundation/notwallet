@@ -7,7 +7,7 @@
 //! and loading plus inference takes tens of seconds, so nothing waits on one.
 
 use {
-    super::{gate::TurnGate, load, PendingTurn, SESSION},
+    super::{gate::TurnGate, load, spoken, PendingTurn, SESSION},
     ed_agent::{AgentError, AgentReply, Ed},
     ed_agent_tauri::{EdSessions, TauriSink},
     log::info,
@@ -84,5 +84,10 @@ async fn run(
         ed.restore_history(before).await;
         return Err(AgentError::Cancelled);
     }
-    result
+    let reply = result?;
+    let text = spoken(&reply.text).to_string();
+    if text.is_empty() {
+        return Err(AgentError::EmptyReply);
+    }
+    Ok(AgentReply { text, ..reply })
 }

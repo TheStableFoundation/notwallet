@@ -75,6 +75,9 @@ pub fn run() {
                         .debug(Color::Green)
                         .info(Color::Cyan),
                 )
+                // onde logs the start of every message and reply at info, and
+                // the log goes to disk. Conversations must not.
+                .level_for("onde", log::LevelFilter::Warn)
                 .build(),
         )
         .plugin(tauri_plugin_shell::init())

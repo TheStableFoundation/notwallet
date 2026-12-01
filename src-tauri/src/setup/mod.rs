@@ -28,7 +28,7 @@ pub(crate) fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     // i.e. before `setup_chat` creates the engine.
     std::env::set_var("ONDE_DISABLE_PULSE", "1");
     setup_application_filesystem(app)?;
-    setup_chat(app);
+    setup_chat(app)?;
 
     setup_store(app)?;
     setup_client(app)?;

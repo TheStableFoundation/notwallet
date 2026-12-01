@@ -59,7 +59,7 @@ tauri-plugin-os = "2"
 tauri-plugin-shell = "2"
 tauri-plugin-store = "2"
 thiserror = "1.0"
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 tsync = "2"
 uuid = { version = "1", features = ["v4"] }
 
