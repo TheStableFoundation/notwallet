@@ -22,10 +22,10 @@ smbcloud-wallet-core-http = { version = "1", path = "./wallet-core-http" }
 smbcloud-wallet-core-model = { version = "1", path = "./wallet-core-model" }
 smbcloud-wallet-core-network = { version = "1", path = "./wallet-core-network" }
 smbcloud-wallet-core-rpc = { version = "1", path = "./wallet-core-rpc" }
-solana-account-decoder = { version = "3", git = "https://github.com/setoelkahfi/agave", branch = "master" }
-solana-client = { version = "3", git = "https://github.com/setoelkahfi/agave", branch = "master" }
+solana-account-decoder = "3.1"
+solana-client = "3.1"
 solana-pubkey = "3"
-solana-rpc-client = { version = "3", git = "https://github.com/setoelkahfi/agave", branch = "master" }
+solana-rpc-client = "3.1"
 uniffi = { version = "0.29", features = ["cli", "tokio"] }
 
 [lib]
