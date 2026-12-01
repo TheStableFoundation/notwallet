@@ -44,7 +44,7 @@
     "react-confetti": "^6.4.0",
     "react-dom": "^19.2.8",
     "react-qr-code": "^2.2.0",
-    "react-router-dom": "^6.30.6"
+    "react-router-dom": "^7.18.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.0",
