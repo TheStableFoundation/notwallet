@@ -7884,7 +7884,7 @@ checksum = "47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4"
 [[package]]
 name = "ring"
 version = "0.17.14"
-source = "git+https://github.com/setoelkahfi/ring.git?branch=main#1846f4072b5aa41ff78300402eb045a2178aea19"
+source = "git+https://github.com/setoelkahfi/ring.git?rev=1846f4072b5aa41ff78300402eb045a2178aea19#1846f4072b5aa41ff78300402eb045a2178aea19"
 dependencies = [
  "cc",
  "cfg-if",

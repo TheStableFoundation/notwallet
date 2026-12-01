@@ -53,4 +53,6 @@ uuid = { version = "1", features = ["v4"] }
 uniffi = { version = "0.29", features = ["build"] }
 
 [patch.crates-io]
-ring = { git = "https://github.com/setoelkahfi/ring.git", branch = "main" }
+# Fork of ring that re-enables arm64_32-apple-watchos. Pinned to a rev so ring
+# only changes when someone moves it on purpose.
+ring = { git = "https://github.com/setoelkahfi/ring.git", rev = "1846f4072b5aa41ff78300402eb045a2178aea19" }
