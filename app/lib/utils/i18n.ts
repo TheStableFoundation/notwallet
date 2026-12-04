@@ -17,8 +17,8 @@ export interface Translation {
   chatModelUnloaded: string;
   chatSendError: string;
   chatClearHistory: string;
+  chatStop: string;
   chatDisclaimer: string;
-  chatUnsupportedPlatform: string;
   chatSuggestions: string[];
   welcome: string;
   welcomePersonal: (name: string) => string;
@@ -618,9 +618,9 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "Tap to start chatting",
     chatSendError: "Something went wrong. Please try again.",
     chatClearHistory: "Clear conversation",
+    chatStop: "Stop",
     chatDisclaimer:
       "Amethyst explains, it doesn't advise. Not financial advice.",
-    chatUnsupportedPlatform: "AI Chat isn't available on this platform yet.",
     chatSuggestions: [
       "What is a stablecoin?",
       "How do I keep my wallet safe?",
@@ -951,10 +951,9 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "Tryck för att börja chatta",
     chatSendError: "Något gick fel. Försök igen.",
     chatClearHistory: "Rensa konversation",
+    chatStop: "Stoppa",
     chatDisclaimer:
       "Amethyst förklarar, men ger inte råd. Inte finansiell rådgivning.",
-    chatUnsupportedPlatform:
-      "AI-chatt är inte tillgängligt på den här plattformen än.",
     chatSuggestions: [
       "Vad är ett stablecoin?",
       "Hur skyddar jag min plånbok?",
@@ -1285,8 +1284,8 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "Ketuk untuk mulai mengobrol",
     chatSendError: "Terjadi kesalahan. Coba lagi.",
     chatClearHistory: "Hapus percakapan",
+    chatStop: "Hentikan",
     chatDisclaimer: "Amethyst menjelaskan, bukan memberi nasihat keuangan.",
-    chatUnsupportedPlatform: "AI Chat belum tersedia di platform ini.",
     chatSuggestions: [
       "Apa itu stablecoin?",
       "Bagaimana menjaga dompet tetap aman?",
@@ -1619,10 +1618,9 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "I-tap para magsimulang mag-chat",
     chatSendError: "May nangyaring mali. Subukan ulit.",
     chatClearHistory: "I-clear ang usapan",
+    chatStop: "Ihinto",
     chatDisclaimer:
       "Nagpapaliwanag si Amethyst — hindi ito financial advice.",
-    chatUnsupportedPlatform:
-      "Hindi pa available ang AI Chat sa platform na ito.",
     chatSuggestions: [
       "Ano ang stablecoin?",
       "Paano ko poprotektahan ang wallet ko?",
@@ -1948,8 +1946,8 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "اضغط لبدء الدردشة",
     chatSendError: "حدث خطأ ما. حاول مرة أخرى.",
     chatClearHistory: "مسح المحادثة",
+    chatStop: "إيقاف",
     chatDisclaimer: "أميثيست يشرح ولا يقدّم نصيحة مالية.",
-    chatUnsupportedPlatform: "الدردشة الذكية غير متاحة على هذه المنصة بعد.",
     chatSuggestions: [
       "ما هي العملة المستقرة؟",
       "كيف أحمي محفظتي؟",

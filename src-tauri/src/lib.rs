@@ -1,6 +1,5 @@
 mod chat;
 mod constants;
-mod events;
 mod google;
 mod model;
 mod network;
@@ -16,7 +15,7 @@ extern crate dotenv_codegen;
 use {
     crate::{
         chat::{
-            chat_clear_history, chat_get_history, chat_get_status, chat_load_model,
+            chat_cancel, chat_clear_history, chat_get_history, chat_get_status, chat_load_model,
             chat_send_message, chat_unload_model,
         },
         google::{
@@ -98,6 +97,7 @@ pub fn run() {
             chat_unload_model,
             chat_get_status,
             chat_send_message,
+            chat_cancel,
             chat_clear_history,
             chat_get_history,
             onboarding_create_wallet,
