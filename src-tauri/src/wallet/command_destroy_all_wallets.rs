@@ -1,4 +1,5 @@
 use {
+    crate::chat,
     crate::constants::store::{
         store, STORE_ACTIVE_KEYPAIR, STORE_KEYPAIRS, STORE_PASSWORD, STORE_SEEDS, STORE_WALLET,
     },
@@ -7,7 +8,7 @@ use {
 };
 
 #[command]
-pub fn destroy_all_wallets(app: AppHandle) -> Result<String, String> {
+pub async fn destroy_all_wallets(app: AppHandle) -> Result<String, String> {
     info!("Destroying all wallets and local database");
 
     let store = store(&app).map_err(|_| "Failed to load store".to_string())?;
@@ -23,6 +24,8 @@ pub fn destroy_all_wallets(app: AppHandle) -> Result<String, String> {
     store
         .save()
         .map_err(|_| "Failed to save cleared store".to_string())?;
+
+    chat::reset(&app).await;
 
     info!("All wallet data has been destroyed");
     Ok("All wallet data has been successfully destroyed".to_string())
