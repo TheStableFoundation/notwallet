@@ -2,40 +2,33 @@
 //!
 //! Returns the current status of Amethyst's chat model and conversation.
 
-use super::ChatStatusResponse;
-
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
-use {super::ENGINE, crate::constants::chat_status::ChatStatus, onde::inference::EngineStatus};
+use {
+    super::{gate::TurnGate, ChatStatusResponse},
+    crate::constants::chat_status::ChatStatus,
+    ed_agent::EngineStatus,
+    ed_agent_tauri::EdSessions,
+    std::sync::Arc,
+    tauri::State,
+};
 
 /// Get the current status of the chat model and conversation.
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 #[tauri::command]
-pub async fn chat_get_status() -> ChatStatusResponse {
-    let info = ENGINE.info().await;
+pub async fn chat_get_status(
+    sessions: State<'_, EdSessions>,
+    gate: State<'_, Arc<TurnGate>>,
+) -> Result<ChatStatusResponse, String> {
+    let info = sessions.ed().info().await;
     let status = match info.status {
-        EngineStatus::Ready => ChatStatus::Ready,
+        EngineStatus::Ready | EngineStatus::Generating => ChatStatus::Ready,
         EngineStatus::Unloaded => ChatStatus::Unloaded,
         EngineStatus::Loading => ChatStatus::Loading,
-        EngineStatus::Generating => ChatStatus::Ready,
         EngineStatus::Error => ChatStatus::Error,
     };
-    ChatStatusResponse {
+    Ok(ChatStatusResponse {
         status,
         model_name: info.model_name,
         approx_memory: info.approx_memory,
         history_length: info.history_length as usize,
-    }
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
-#[tauri::command]
-pub async fn chat_get_status() -> ChatStatusResponse {
-    use crate::constants::chat_status::ChatStatus;
-
-    ChatStatusResponse {
-        status: ChatStatus::Unloaded,
-        model_name: None,
-        approx_memory: None,
-        history_length: 0,
-    }
+        pending: gate.pending(sessions.generation()),
+    })
 }

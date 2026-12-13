@@ -1,6 +1,6 @@
 /* This file is generated and managed by tsync */
 
-/** Payload emitted with the `chat_status_changed` event. */
+/** Payload of `chat_status_changed`, mirrored like [`ChatReplyPayload`]. */
 export interface ChatStatusPayload {
   status: ChatStatus;
   model_name?: string;
@@ -14,19 +14,26 @@ export interface ChatMessagePayload {
 }
 
 /**
- * Event payload emitted as `chat_reply` once inference completes.
+ * Payload of `chat_reply`, the end of a turn.
  * 
- * Using an event instead of a blocking command return avoids the WebView
- * garbage-collecting the JS invoke-callback before slow on-device
- * inference (tens of seconds on mobile) finishes.
+ * `ed_agent_tauri` emits it; this mirrors its shape so `tsync` can describe it
+ * to the frontend. Exactly one of `reply` and `error` is set.
  */
 export interface ChatReplyPayload {
-  /** The assistant's reply text, or `None` on error. */
+  /** The id the frontend gave `chat_send_message`. */
+  id: string;
+  session: string;
   reply?: string;
   /** Human-readable inference duration, or `None` on error. */
   duration?: string;
-  /** Error message if inference failed, or `None` on success. */
   error?: string;
+}
+
+/** Payload of `chat_text_delta`, mirrored like [`ChatReplyPayload`]. */
+export interface ChatTextDeltaPayload {
+  session: string;
+  id: string;
+  delta: string;
 }
 
 /** Response returned by `chat_get_status`. */
@@ -35,6 +42,14 @@ export interface ChatStatusResponse {
   model_name?: string;
   approx_memory?: string;
   history_length: number;
+  /** The turn being answered, if there is one. */
+  pending?: PendingTurn;
+}
+
+/** A message Amethyst hasn't answered yet. */
+export interface PendingTurn {
+  id: string;
+  message: string;
 }
 
 export const BACH_TOKEN_ADDRESS_LOCAL = "your_local_token_address";

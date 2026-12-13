@@ -16,7 +16,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 name = "smbcloud_wallet_core_http"
 
 [dependencies]
-bip39 = { version = "2", features = ["rand"] }
+bip39 = "2"
 bs58 = "0.5.0"
 log = { workspace = true }
 reqwest = { version = "0.12", features = ["json"] }

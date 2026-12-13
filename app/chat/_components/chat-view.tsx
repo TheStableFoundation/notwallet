@@ -3,8 +3,8 @@
 import * as React from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import CircularProgress from "@mui/material/CircularProgress";
 import SendIcon from "@mui/icons-material/Send";
+import StopIcon from "@mui/icons-material/Stop";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { invoke } from "@tauri-apps/api/core";
@@ -13,9 +13,14 @@ import { debug, error as logError } from "@tauri-apps/plugin-log";
 import haptics from "@app/lib/utils/haptics";
 import { useLang } from "@app/lib/context/language-context";
 import {
+  CHAT_CANCEL,
   CHAT_CLEAR_HISTORY,
   CHAT_EVENT_REPLY,
   CHAT_EVENT_STATUS_CHANGED,
+  CHAT_EVENT_TEXT_DELTA,
+  CHAT_EVENT_TOOL_FINISHED,
+  CHAT_EVENT_TOOL_STARTED,
+  CHAT_EVENT_WARNING,
   CHAT_GET_HISTORY,
   CHAT_GET_STATUS,
   CHAT_SEND_MESSAGE,
@@ -25,6 +30,7 @@ import {
   ChatReplyPayload,
   ChatStatusPayload,
   ChatStatusResponse,
+  ChatTextDeltaPayload,
 } from "@app/lib/crate/generated";
 
 interface DisplayMessage {
@@ -34,10 +40,10 @@ interface DisplayMessage {
   isError?: boolean;
 }
 
-let messageCounter = 0;
+// Unique across reloads of the webview, which the Rust side outlives: a reply
+// to a turn from before a reload must not match a new one.
 function nextId() {
-  messageCounter += 1;
-  return `msg-${messageCounter}`;
+  return crypto.randomUUID();
 }
 
 export default function ChatView() {
@@ -48,6 +54,10 @@ export default function ChatView() {
     undefined,
   );
   const [thinking, setThinking] = React.useState(false);
+  const [checkingWallet, setCheckingWallet] = React.useState(false);
+  // The turn being answered. Events for any other turn are ignored, which is
+  // what makes Stop and Clear immediate.
+  const turnRef = React.useRef<string | undefined>(undefined);
   const endRef = React.useRef<HTMLDivElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
@@ -59,6 +69,8 @@ export default function ChatView() {
   React.useEffect(() => {
     let unlistenStatus: (() => void) | undefined;
     let unlistenReply: (() => void) | undefined;
+    let unlistenDelta: (() => void) | undefined;
+    const unlistenTools: (() => void)[] = [];
     // `listen` is async: the effect can be torn down (StrictMode double-invoke,
     // fast unmount) before it resolves, which would leak the listener and
     // duplicate every reply. Unlisten immediately if that already happened.
@@ -75,6 +87,7 @@ export default function ChatView() {
               model_name: event.payload.model_name ?? prev?.model_name,
               approx_memory: prev?.approx_memory,
               history_length: prev?.history_length ?? 0,
+              pending: prev?.pending,
             }));
           },
         );
@@ -82,30 +95,63 @@ export default function ChatView() {
         unlistenReply = await listen<ChatReplyPayload>(
           CHAT_EVENT_REPLY,
           (event) => {
+            const { id, reply, error } = event.payload;
+            if (id !== turnRef.current) return;
+            turnRef.current = undefined;
             setThinking(false);
-            const { reply, error } = event.payload;
-            if (reply) {
-              setMessages((prev) => [
-                ...prev,
-                { id: nextId(), role: "assistant", content: reply },
-              ]);
-            } else {
-              setMessages((prev) => [
-                ...prev,
-                {
-                  id: nextId(),
-                  role: "assistant",
-                  content: error || tRef.current.chatSendError,
-                  isError: true,
-                },
-              ]);
-            }
+    setCheckingWallet(false);
+            // Replaces the streamed text, if there was any.
+            setMessages((prev) => [
+              ...prev.filter((m) => m.id !== id),
+              reply
+                ? { id, role: "assistant", content: reply }
+                : {
+                    id,
+                    role: "assistant",
+                    content: tRef.current.chatSendError,
+                    isError: true,
+                  },
+            ]);
+            if (error) logError(`Chat turn failed: ${error}`);
           },
         );
 
+        unlistenDelta = await listen<ChatTextDeltaPayload>(
+          CHAT_EVENT_TEXT_DELTA,
+          (event) => {
+            const { id, delta } = event.payload;
+            if (id !== turnRef.current) return;
+            // Reasoning; the final reply comes without it.
+            if (delta.trimStart().startsWith("<think>")) return;
+            setMessages((prev) =>
+              prev.some((m) => m.id === id)
+                ? prev.map((m) =>
+                    m.id === id ? { ...m, content: m.content + delta } : m,
+                  )
+                : [...prev, { id, role: "assistant", content: delta }],
+            );
+          },
+        );
+
+        // Tool events carry no turn id; a stopped turn's are told apart by
+        // there being no turn at all.
+        unlistenTools.push(
+          await listen(CHAT_EVENT_TOOL_STARTED, () =>
+            setCheckingWallet(turnRef.current !== undefined),
+          ),
+          await listen(CHAT_EVENT_TOOL_FINISHED, () =>
+            setCheckingWallet(false),
+          ),
+          await listen<string>(CHAT_EVENT_WARNING, (event) => {
+            debug(`Chat warning: ${event.payload}`);
+          }),
+        );
+
         if (disposed) {
+          unlistenTools.forEach((unlisten) => unlisten());
           unlistenStatus();
           unlistenReply();
+          unlistenDelta();
           return;
         }
 
@@ -114,15 +160,29 @@ export default function ChatView() {
           invoke<ChatMessagePayload[]>(CHAT_GET_HISTORY),
         ]);
         setStatus(initialStatus);
-        setMessages(
-          history
-            .filter((m) => m.role === "user" || m.role === "assistant")
-            .map((m) => ({
+        const shown: DisplayMessage[] = history
+          .filter((m) => m.role === "user" || m.role === "assistant")
+          .map((m) => ({
+            id: nextId(),
+            role: m.role as "user" | "assistant",
+            content: m.content,
+          }));
+        // Coming back to the tab while Amethyst is still answering.
+        const { pending } = initialStatus;
+        if (pending) {
+          turnRef.current = pending.id;
+          setThinking(true);
+          // A turn that has called a tool already has its message in history.
+          const last = shown[shown.length - 1];
+          if (last?.role !== "user" || last.content !== pending.message) {
+            shown.push({
               id: nextId(),
-              role: m.role as "user" | "assistant",
-              content: m.content,
-            })),
-        );
+              role: "user",
+              content: pending.message,
+            });
+          }
+        }
+        setMessages(shown);
       } catch (e) {
         logError(`Failed to initialize chat: ${e}`);
       }
@@ -134,6 +194,8 @@ export default function ChatView() {
       disposed = true;
       unlistenStatus?.();
       unlistenReply?.();
+      unlistenDelta?.();
+      unlistenTools.forEach((unlisten) => unlisten());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -151,8 +213,10 @@ export default function ChatView() {
 
   const handleSend = async (override?: string) => {
     const text = (override ?? input).trim();
-    if (!text || thinking) return;
+    if (!text || turnRef.current) return;
 
+    const id = nextId();
+    turnRef.current = id;
     await haptics.selection();
     setMessages((prev) => [
       ...prev,
@@ -163,16 +227,18 @@ export default function ChatView() {
     requestAnimationFrame(autoGrow);
 
     try {
-      await invoke(CHAT_SEND_MESSAGE, { message: text });
+      await invoke(CHAT_SEND_MESSAGE, { id, message: text });
     } catch (e) {
       logError(`Failed to send chat message: ${e}`);
+      turnRef.current = undefined;
       setThinking(false);
+    setCheckingWallet(false);
       setMessages((prev) => [
         ...prev,
         {
           id: nextId(),
           role: "assistant",
-          content: t.chatUnsupportedPlatform,
+          content: t.chatSendError,
           isError: true,
         },
       ]);
@@ -186,7 +252,25 @@ export default function ChatView() {
     }
   };
 
+  const handleStop = async () => {
+    const id = turnRef.current;
+    turnRef.current = undefined;
+    setThinking(false);
+    setCheckingWallet(false);
+    // Amethyst forgets a stopped turn, so don't leave half an answer behind.
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+    await haptics.selection();
+    try {
+      await invoke(CHAT_CANCEL);
+    } catch (e) {
+      logError(`Failed to stop the chat turn: ${e}`);
+    }
+  };
+
   const handleClear = async () => {
+    turnRef.current = undefined;
+    setThinking(false);
+    setCheckingWallet(false);
     await haptics.selection();
     try {
       await invoke(CHAT_CLEAR_HISTORY);
@@ -294,9 +378,14 @@ export default function ChatView() {
           </div>
         ))}
 
-        {thinking && (
+        {thinking && !messages.some((m) => m.id === turnRef.current) && (
           <div className="flex justify-start">
             <div className="flex items-center gap-1 rounded-2xl bg-white/90 px-4 py-3 shadow-sm">
+              {checkingWallet && (
+                <span className="mr-2 text-sm text-text-secondary">
+                  {t.chatCheckingWallet}
+                </span>
+              )}
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" />
@@ -321,11 +410,11 @@ export default function ChatView() {
         />
         <IconButton
           color="primary"
-          disabled={!input.trim() || thinking}
-          onClick={() => handleSend()}
-          aria-label={t.chatInputPlaceholder}
+          disabled={!thinking && !input.trim()}
+          onClick={() => (thinking ? handleStop() : handleSend())}
+          aria-label={thinking ? t.chatStop : t.chatInputPlaceholder}
         >
-          {thinking ? <CircularProgress size={20} /> : <SendIcon />}
+          {thinking ? <StopIcon /> : <SendIcon />}
         </IconButton>
       </div>
 

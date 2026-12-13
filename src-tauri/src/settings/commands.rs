@@ -1,5 +1,6 @@
 use {
     crate::{
+        chat,
         constants::store::store,
         model::settings_debug::{AirdropEnvironment, XlpEnvironment},
     },
@@ -47,7 +48,11 @@ pub async fn set_network_environment(
     let store_result = store(&app);
     match store_result {
         Ok(store) => {
+            let changed = get_network_environment(app.clone()).await != environment;
             store.set(KEY_NETWORK_ENVIRONMENT, environment.to_string());
+            if changed {
+                chat::reset(&app).await;
+            }
             Ok(environment)
         }
         Err(err) => {

@@ -17,8 +17,9 @@ export interface Translation {
   chatModelUnloaded: string;
   chatSendError: string;
   chatClearHistory: string;
+  chatStop: string;
+  chatCheckingWallet: string;
   chatDisclaimer: string;
-  chatUnsupportedPlatform: string;
   chatSuggestions: string[];
   welcome: string;
   welcomePersonal: (name: string) => string;
@@ -618,13 +619,15 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "Tap to start chatting",
     chatSendError: "Something went wrong. Please try again.",
     chatClearHistory: "Clear conversation",
+    chatStop: "Stop",
+    chatCheckingWallet: "Checking your wallet…",
     chatDisclaimer:
-      "Amethyst explains, it doesn't advise. Not financial advice.",
-    chatUnsupportedPlatform: "AI Chat isn't available on this platform yet.",
+      "Amethyst explains, it doesn't advise. Not financial advice. Chat stays on your device; wallet lookups go online.",
     chatSuggestions: [
       "What is a stablecoin?",
       "How do I keep my wallet safe?",
       "Why do I need SOL for fees?",
+      "What's in my wallet?",
       "How does a token swap work?",
     ],
   },
@@ -951,14 +954,15 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "Tryck för att börja chatta",
     chatSendError: "Något gick fel. Försök igen.",
     chatClearHistory: "Rensa konversation",
+    chatStop: "Stoppa",
+    chatCheckingWallet: "Kontrollerar din plånbok…",
     chatDisclaimer:
-      "Amethyst förklarar, men ger inte råd. Inte finansiell rådgivning.",
-    chatUnsupportedPlatform:
-      "AI-chatt är inte tillgängligt på den här plattformen än.",
+      "Amethyst förklarar, men ger inte råd. Inte finansiell rådgivning. Chatten stannar på din enhet; plånboksfrågor hämtas via nätet.",
     chatSuggestions: [
       "Vad är ett stablecoin?",
       "Hur skyddar jag min plånbok?",
       "Varför behöver jag SOL till avgifter?",
+      "Vad finns i min plånbok?",
       "Hur fungerar en token-swap?",
     ],
   },
@@ -1285,12 +1289,14 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "Ketuk untuk mulai mengobrol",
     chatSendError: "Terjadi kesalahan. Coba lagi.",
     chatClearHistory: "Hapus percakapan",
-    chatDisclaimer: "Amethyst menjelaskan, bukan memberi nasihat keuangan.",
-    chatUnsupportedPlatform: "AI Chat belum tersedia di platform ini.",
+    chatStop: "Hentikan",
+    chatCheckingWallet: "Memeriksa dompetmu…",
+    chatDisclaimer: "Amethyst menjelaskan, bukan memberi nasihat keuangan. Obrolan tetap di perangkatmu; pengecekan dompet memakai internet.",
     chatSuggestions: [
       "Apa itu stablecoin?",
       "Bagaimana menjaga dompet tetap aman?",
       "Kenapa perlu SOL untuk biaya?",
+      "Apa isi dompetku?",
       "Bagaimana cara kerja swap token?",
     ],
   },
@@ -1619,14 +1625,15 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "I-tap para magsimulang mag-chat",
     chatSendError: "May nangyaring mali. Subukan ulit.",
     chatClearHistory: "I-clear ang usapan",
+    chatStop: "Ihinto",
+    chatCheckingWallet: "Tinitingnan ang wallet mo…",
     chatDisclaimer:
-      "Nagpapaliwanag si Amethyst — hindi ito financial advice.",
-    chatUnsupportedPlatform:
-      "Hindi pa available ang AI Chat sa platform na ito.",
+      "Nagpapaliwanag si Amethyst — hindi ito financial advice. Nasa device mo lang ang chat; online ang pag-check ng wallet.",
     chatSuggestions: [
       "Ano ang stablecoin?",
       "Paano ko poprotektahan ang wallet ko?",
       "Bakit kailangan ng SOL para sa fees?",
+      "Ano ang laman ng wallet ko?",
       "Paano gumagana ang token swap?",
     ],
   },
@@ -1948,12 +1955,14 @@ export const translations: Record<SupportedLanguages, Translation> = {
     chatModelUnloaded: "اضغط لبدء الدردشة",
     chatSendError: "حدث خطأ ما. حاول مرة أخرى.",
     chatClearHistory: "مسح المحادثة",
-    chatDisclaimer: "أميثيست يشرح ولا يقدّم نصيحة مالية.",
-    chatUnsupportedPlatform: "الدردشة الذكية غير متاحة على هذه المنصة بعد.",
+    chatStop: "إيقاف",
+    chatCheckingWallet: "جارٍ التحقق من محفظتك…",
+    chatDisclaimer: "أميثيست يشرح ولا يقدّم نصيحة مالية. تبقى الدردشة على جهازك، أما الاستعلام عن المحفظة فيتم عبر الإنترنت.",
     chatSuggestions: [
       "ما هي العملة المستقرة؟",
       "كيف أحمي محفظتي؟",
       "لماذا أحتاج SOL لدفع الرسوم؟",
+      "ماذا يوجد في محفظتي؟",
       "كيف تعمل مبادلة العملات؟",
     ],
   },

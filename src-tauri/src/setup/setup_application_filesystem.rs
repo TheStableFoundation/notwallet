@@ -104,6 +104,14 @@ fn setup_hf_home(container_dir: &Path) -> Result<(), Box<dyn std::error::Error>>
         log::info!("HF_HUB_CACHE set to: {}", model_hub.display());
     }
 
+    // Since onde-mistralrs-core 0.9.6 the GGUF loader no longer reads either
+    // variable and falls back to `~/.cache/huggingface`. onde sets the path
+    // itself on mobile only.
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+    if let Some(cache) = std::env::var_os("HF_HUB_CACHE") {
+        onde_mistralrs_core::set_hf_cache_path(cache);
+    }
+
     Ok(())
 }
 

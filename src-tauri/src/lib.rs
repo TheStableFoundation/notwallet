@@ -1,6 +1,5 @@
 mod chat;
 mod constants;
-mod events;
 mod google;
 mod model;
 mod network;
@@ -16,7 +15,7 @@ extern crate dotenv_codegen;
 use {
     crate::{
         chat::{
-            chat_clear_history, chat_get_history, chat_get_status, chat_load_model,
+            chat_cancel, chat_clear_history, chat_get_history, chat_get_status, chat_load_model,
             chat_send_message, chat_unload_model,
         },
         google::{
@@ -76,6 +75,9 @@ pub fn run() {
                         .debug(Color::Green)
                         .info(Color::Cyan),
                 )
+                // onde logs the start of every message and reply at info, and
+                // the log goes to disk. Conversations must not.
+                .level_for("onde", log::LevelFilter::Warn)
                 .build(),
         )
         .plugin(tauri_plugin_shell::init())
@@ -98,6 +100,7 @@ pub fn run() {
             chat_unload_model,
             chat_get_status,
             chat_send_message,
+            chat_cancel,
             chat_clear_history,
             chat_get_history,
             onboarding_create_wallet,

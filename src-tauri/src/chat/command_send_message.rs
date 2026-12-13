@@ -1,113 +1,93 @@
 //! Tauri command: `chat_send_message`
 //!
-//! Sends a user message to Amethyst (the on-device LLM) and returns `Ok(())`
-//! immediately. The actual reply (or error) is delivered to the frontend
-//! via the `chat_reply` Tauri event emitted from a spawned async task.
+//! Hands a message to Amethyst and returns at once. The answer arrives as
+//! `chat_text_delta` events and a final `chat_reply`, both carrying `id`.
+//!
+//! On Android the webview can collect the callback of a long-pending invoke,
+//! and loading plus inference takes tens of seconds, so nothing waits on one.
 
-use tauri::AppHandle;
-
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 use {
-    super::{
-        emit_chat_status, model_config, sampling_config, ChatReplyPayload, ENGINE,
-        CHAT_SYSTEM_PROMPT,
-    },
-    crate::{constants::chat_status::ChatStatus, events::EVENT_CHAT_REPLY},
-    log::{error, info},
-    tauri::Emitter,
+    super::{gate::TurnGate, load, spoken, PendingTurn, SESSION},
+    ed_agent::{AgentError, AgentReply, Ed},
+    ed_agent_tauri::{EdSessions, TauriSink},
+    log::info,
+    std::sync::Arc,
+    tauri::State,
 };
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
-use log::debug;
-
-/// Send a user message to Amethyst and receive an assistant reply.
-///
-/// **Fire-and-return-immediately design**: this command returns `Ok(())`
-/// as soon as the inference task is spawned. The actual reply (or error)
-/// is delivered to the frontend via the `chat_reply` Tauri event
-/// (`EVENT_CHAT_REPLY`).
-///
-/// ## Why events instead of a blocking return?
-///
-/// On Android, the Tauri IPC bridge stores the JS-side `invoke()` resolve
-/// callback in a V8 `Map`. Android's WebView GC can collect that entry
-/// while the command is still running, especially on budget SoCs where
-/// GGUF inference takes tens of seconds. Emitting an event from a spawned
-/// task sidesteps the GC entirely.
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 #[tauri::command]
-pub async fn chat_send_message(app: AppHandle, message: String) -> Result<(), String> {
-    // ── 1. Lazy-load the model if not already cached ──────────────────────
-    if !ENGINE.is_loaded().await {
-        info!("No chat model loaded; lazy-loading default model.");
+pub async fn chat_send_message(
+    sessions: State<'_, EdSessions>,
+    gate: State<'_, Arc<TurnGate>>,
+    id: String,
+    message: String,
+) -> Result<(), String> {
+    let turns = sessions.inner().clone();
+    let gate = gate.inner().clone();
+    let generation = turns.generation();
+    let stops = gate.stops();
 
-        let config = model_config();
-        let display_name = config.display_name.clone();
-
-        emit_chat_status(&app, ChatStatus::Loading, Some(&display_name), None);
-
-        ENGINE
-            .load_gguf_model(
-                config,
-                Some(CHAT_SYSTEM_PROMPT.to_string()),
-                Some(sampling_config()),
-            )
-            .await
-            .map_err(|e| {
-                let msg = format!("Failed to lazy-load chat model: {}", e);
-                error!("{}", msg);
-                emit_chat_status(&app, ChatStatus::Error, Some(&display_name), Some(&msg));
-                msg
-            })?;
-
-        emit_chat_status(&app, ChatStatus::Ready, Some(&display_name), None);
-    }
-
-    // ── 2. Spawn inference task: this command returns Ok(()) immediately ──
-    let history_len = ENGINE.history().await.len();
-    info!(
-        "Chat inference DISPATCH history_turns={} message_len={}",
-        history_len,
-        message.len()
+    gate.begin(
+        generation,
+        PendingTurn {
+            id: id.clone(),
+            message: message.clone(),
+        },
     );
 
-    tokio::task::spawn(async move {
-        info!("Chat inference START");
-
-        let result = ENGINE.send_message(&message).await;
-
-        let payload = match result {
-            Ok(inference_result) => {
-                info!("Chat inference END ({})", inference_result.duration_display);
-                ChatReplyPayload {
-                    reply: Some(inference_result.text),
-                    duration: Some(inference_result.duration_display),
-                    error: None,
-                }
-            }
-            Err(e) => {
-                let msg = format!("Chat inference FAILED: {}", e);
-                error!("{}", msg);
-                emit_chat_status(&app, ChatStatus::Error, None, Some(&msg));
-                ChatReplyPayload {
-                    reply: None,
-                    duration: None,
-                    error: Some(msg),
-                }
-            }
-        };
-
-        if let Err(e) = app.emit(EVENT_CHAT_REPLY, &payload) {
-            error!("Failed to emit chat_reply event: {:?}", e);
-        }
-    });
-
+    let turn_id = id.clone();
+    sessions
+        .submit_with(SESSION, &id, move |ed| async move {
+            let result = run(&turns, &gate, &ed, generation, stops, message).await;
+            gate.end(&turn_id);
+            result
+        })
+        .await;
     Ok(())
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
-#[tauri::command]
-pub async fn chat_send_message(_app: AppHandle, _message: String) -> Result<(), String> {
-    debug!("Amethyst is only supported on macOS, iOS, and Android for now.");
-    Err("Amethyst is only supported on macOS, iOS, and Android for now.".to_string())
+async fn run(
+    sessions: &EdSessions,
+    gate: &TurnGate,
+    ed: &Ed<TauriSink>,
+    generation: u64,
+    stops: u64,
+    message: String,
+) -> Result<AgentReply, AgentError> {
+    let _turn = gate.enter().await;
+    let stopped = || gate.stops() != stops;
+    let abandoned = || !sessions.is_current(generation) || stopped();
+    if abandoned() {
+        return Err(AgentError::Cancelled);
+    }
+
+    load(ed).await.map_err(|e| AgentError::Inference {
+        reason: e.to_string(),
+    })?;
+    if abandoned() {
+        return Err(AgentError::Cancelled);
+    }
+    if gate.claim(generation) {
+        ed.clear_history().await;
+    }
+
+    let before = ed.history().await;
+    info!(
+        "Chat turn START history_turns={} message_len={}",
+        before.len(),
+        message.len()
+    );
+    let result = ed.run(message).await;
+
+    if stopped() {
+        // The conversation goes on without it.
+        ed.restore_history(before).await;
+        return Err(AgentError::Cancelled);
+    }
+    let reply = result?;
+    let text = spoken(&reply.text).to_string();
+    if text.is_empty() {
+        return Err(AgentError::EmptyReply);
+    }
+    Ok(AgentReply { text, ..reply })
 }

@@ -8,5 +8,7 @@ overrides:
   ajv@8: ^8.18.0
   fast-uri@3: ^3.1.9
   path-to-regexp@8: ^8.4.0
+  picomatch@2: ^2.3.2
+  picomatch@4: ^4.0.4
   postcss-selector-parser@6: ^6.1.5
   source-map-js@1: ^1.2.2
