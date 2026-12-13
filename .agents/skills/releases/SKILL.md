@@ -14,7 +14,7 @@ through `make`.
 | Channel | How | Trigger | Version source |
 |---|---|---|---|
 | Direct desktop (macOS arm64 and x64, Linux, Windows) | CI `release-notwallet-desktop-direct.yml` | push `release/desktop-direct` or Run workflow | `tauri.prod-macos.conf.json`, `tauri.prod-linux.conf.json`, `tauri.prod-windows.conf.json` (must match) |
-| Microsoft Store | CI `release-notwallet-desktop-windows-microsoft-store.yml` | push `release/desktop-windows-microsoft-store` or Run workflow. It only uploads the package to R2; submitting in Partner Center is a separate step | `tauri.prod-windows-microsoftstore.conf.json` |
+| Microsoft Store | CI `release-notwallet-desktop-windows-microsoft-store.yml` | push `release/desktop-windows-microsoft-store` or Run workflow. It still uploads the package to R2, which is being retired: the Store build should produce only the MSIX, and direct distribution moves to a GitHub release linked from the website `/download` page (using a PAT). Submitting in Partner Center is a separate step | `tauri.prod-windows-microsoftstore.conf.json` |
 | Google Play | CI `release-notwallet-mobile-android-playstore.yml` | push `release/mobile-android-playstore` or Run workflow | `tauri.prod-android-playstore.conf.json` `version`; the `versionCode` there is overridden at build time by `YYYYMMDDhh` (UTC) |
 | iOS App Store | CI `release-notwallet-mobile-ios-appstore.yml`, or local `make asios` | push `release/mobile-ios-appstore` or Run workflow | `tauri.prod-ios-appstore.conf.json` |
 | Mac App Store | local `make asmacos` | local | `tauri.prod-macos-appstore.conf.json` and the version string in `Info.plist` |
