@@ -49,7 +49,7 @@ Details and screenshots for the iOS flow are in `docs/ios-release-appstore.md`.
 
 The App Store icon must have no alpha channel. `pnpm gim` regenerates icons for mobile.
 
-## Local build traps
+## Build traps
 
 Found releasing 1.3.0. Each one cost a failed build.
 
