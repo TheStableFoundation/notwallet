@@ -35,3 +35,33 @@ it("persists only the encrypted envelope", async () => {
   await engine.handle({ v: 1, id: 2, command: "destroy_all_wallets", args: {} });
   expect(await storage.get()).toBeNull();
 });
+
+it("never overwrites a vault another tab has changed", async () => {
+  const database = new IDBFactory();
+  const tab = () => {
+    const engine = createEngine({
+      session: new Wallet(),
+      storage: indexedDbStorage(database),
+      rpc: async () => {
+        throw new Error("no network expected");
+      },
+    });
+    let id = 0;
+    return (command: string, args: object = {}) => engine.handle({ v: 1, id: ++id, command, args });
+  };
+  const password = "correct horse battery";
+  const first = tab();
+  const second = tab();
+  await first("import_solana_wallet", { phrase: PHRASE, password });
+  await second("unlock", { password });
+  const seed = ((await first("get_all_keypairs")) as any).result.accounts[0].seed_id;
+  await first("derive_next_keypair", { seed_id: seed });
+
+  // The second tab's copy is stale, so it locks instead of writing over it.
+  expect(await second("derive_next_keypair", { seed_id: seed })).toMatchObject({
+    ok: false,
+    error: { code: "locked" },
+  });
+  await second("unlock", { password });
+  expect(((await second("get_all_keypairs")) as any).result.accounts).toHaveLength(2);
+});

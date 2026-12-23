@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build:wallet": "pnpm --dir ../../packages/browser-wallet install --frozen-lockfile && pnpm --dir ../../packages/browser-wallet build:wasm",
+    "build": "pnpm build:wallet && astro check && astro build",
     "start": "node --env-file-if-exists=.env dist/server/entry.mjs",
     "test": "vitest run",
     "astro": "astro"

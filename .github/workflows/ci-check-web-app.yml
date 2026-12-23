@@ -4,6 +4,8 @@ on:
   pull_request:
     paths: &web-paths
       - "apps/web-app/**"
+      - "packages/browser-wallet/**"
+      - "crates/**"
       - ".github/workflows/ci-check-web-app.yml"
   push:
     branches:
@@ -22,7 +24,7 @@ permissions:
 jobs:
   check-web-app:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/web-app
@@ -38,14 +40,21 @@ jobs:
         with:
           version: 10
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates
+
+      - uses: taiki-e/install-action@wasm-pack
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Test
-        run: pnpm test
-
-      # Runs `astro check && astro build`.
+      # `pnpm build` compiles the wallet to WebAssembly first.
       - name: Build
         run: |
-          pnpm test
           pnpm build
+          pnpm test

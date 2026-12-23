@@ -1,6 +1,5 @@
 ---
 import {
-    STRIPE_PUBLISHABLE_KEY,
     STRIPE_SECRET_KEY,
     TRANSAK_API_KEY,
     TRANSAK_API_SECRET,
@@ -9,20 +8,20 @@ import Layout from "../layouts/Layout.astro";
 import { SOLANA_ADDRESS } from "../lib/solana";
 import { FEES_URL, PARTNER_FEE_PERCENT, transakConfig } from "../lib/transak";
 
-const stripe = Boolean(STRIPE_PUBLISHABLE_KEY && STRIPE_SECRET_KEY);
+const stripe = Boolean(STRIPE_SECRET_KEY);
 const transak = Boolean(transakConfig({ apiKey: TRANSAK_API_KEY, apiSecret: TRANSAK_API_SECRET }));
 ---
 
 <Layout title="Buy crypto - NotWallet" description="Buy SOL to your Solana wallet.">
     <h1 class="page-title">Buy crypto</h1>
     <p class="mt-6 max-w-2xl text-lg">
-        The provider handles the payment and sends SOL to the Solana wallet you enter.
+        You pay on the provider's own page, and the provider sends SOL to the Solana wallet you enter.
     </p>
 
     {
         stripe || transak ? (
             <Fragment>
-                <form id="buy-form" class="mt-10 max-w-xl" data-key={STRIPE_PUBLISHABLE_KEY}>
+                <form id="buy-form" class="mt-10 max-w-xl">
                     <label for="wallet-address" class="block font-semibold">Your Solana wallet address</label>
                     <input
                         id="wallet-address"
@@ -54,7 +53,6 @@ const transak = Boolean(transakConfig({ apiKey: TRANSAK_API_KEY, apiSecret: TRAN
                     )}
                     <p id="buy-error" role="alert" class="mt-3 text-red-700" />
                 </form>
-                <div id="onramp-element" class="mt-10 max-w-xl" />
             </Fragment>
         ) : (
             <p class="mt-10 bg-lilac px-6 py-5">
@@ -70,24 +68,6 @@ const transak = Boolean(transakConfig({ apiKey: TRANSAK_API_KEY, apiSecret: TRAN
     const address = location.hash.slice(1);
     const input = form?.querySelector<HTMLInputElement>("#wallet-address");
     if (input && address) input.value = address;
-
-    const loadScript = (src: string) =>
-        new Promise<void>((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = src;
-            script.onload = () => resolve();
-            script.onerror = () => reject(new Error("Could not load Stripe. Check your connection and try again."));
-            document.head.appendChild(script);
-        });
-
-    let sdk: Promise<unknown> | undefined;
-    const loadOnramp = () =>
-        (sdk ??= loadScript("https://js.stripe.com/v3/")
-            .then(() => loadScript("https://crypto-js.stripe.com/crypto-onramp-outer.js"))
-            .catch((error) => {
-                sdk = undefined;
-                throw error;
-            }));
 
     form?.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -113,12 +93,10 @@ const transak = Boolean(transakConfig({ apiKey: TRANSAK_API_KEY, apiSecret: TRAN
                 return;
             }
 
-            await loadOnramp();
-            (window as any)
-                .StripeOnramp(form.dataset.key)
-                .createSession({ clientSecret: result.client_secret })
-                .mount("#onramp-element");
-            form.hidden = true;
+            // Only ever leave for Stripe's hosted onramp.
+            const target = new URL(result.redirect_url);
+            if (target.origin !== "https://crypto.link.com") throw new Error("Could not start the purchase.");
+            window.location.assign(target.href);
         } catch (cause) {
             error.textContent = cause instanceof Error ? cause.message : "Could not start the purchase.";
             buttons.forEach((button) => (button.disabled = false));
