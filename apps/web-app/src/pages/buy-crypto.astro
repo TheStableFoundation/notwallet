@@ -1,0 +1,99 @@
+---
+import { STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY } from "astro:env/server";
+import Layout from "../layouts/Layout.astro";
+import { SOLANA_ADDRESS } from "../lib/solana";
+
+const available = Boolean(STRIPE_PUBLISHABLE_KEY && STRIPE_SECRET_KEY);
+---
+
+<Layout title="Buy crypto - NotWallet" description="Buy SOL, USDC or USDT to your Solana wallet through Stripe.">
+    <h1 class="page-title">Buy crypto</h1>
+    <p class="mt-6 max-w-2xl text-lg">
+        Stripe handles the payment and sends the crypto to the Solana wallet you enter.
+    </p>
+
+    {
+        available ? (
+            <Fragment>
+                <form id="buy-form" class="mt-10 max-w-xl" data-key={STRIPE_PUBLISHABLE_KEY}>
+                    <label for="wallet-address" class="block font-semibold">Your Solana wallet address</label>
+                    <input
+                        id="wallet-address"
+                        class="field mt-2 font-mono"
+                        required
+                        autocomplete="off"
+                        spellcheck="false"
+                        pattern={SOLANA_ADDRESS.source.slice(1, -1)}
+                        title="A Solana address: 32 to 44 base58 characters"
+                    />
+                    <label for="destination-currency" class="mt-6 block font-semibold">Currency</label>
+                    <select id="destination-currency" class="field mt-2">
+                        <option value="sol">Solana (SOL)</option>
+                        <option value="usdc">USD Coin (USDC)</option>
+                        <option value="usdt">Tether (USDT)</option>
+                    </select>
+                    <button class="button mt-6 w-full">Continue to Stripe</button>
+                    <p id="buy-error" role="alert" class="mt-3 text-red-700" />
+                </form>
+                <div id="onramp-element" class="mt-10 max-w-xl" />
+            </Fragment>
+        ) : (
+            <p class="mt-10 bg-lilac px-6 py-5">
+                Buying crypto is not available right now. You can still receive funds to your wallet address.
+            </p>
+        )
+    }
+</Layout>
+
+<script>
+    const form = document.querySelector<HTMLFormElement>("#buy-form");
+
+    const loadScript = (src: string) =>
+        new Promise<void>((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = src;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error("Could not load Stripe. Check your connection and try again."));
+            document.head.appendChild(script);
+        });
+
+    let sdk: Promise<unknown> | undefined;
+    const loadOnramp = () =>
+        (sdk ??= loadScript("https://js.stripe.com/v3/")
+            .then(() => loadScript("https://crypto-js.stripe.com/crypto-onramp-outer.js"))
+            .catch((error) => {
+                sdk = undefined;
+                throw error;
+            }));
+
+    form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = form.querySelector("button")!;
+        const error = form.querySelector("#buy-error")!;
+        error.textContent = "";
+        button.disabled = true;
+
+        try {
+            const response = await fetch("/api/create-onramp-session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    wallet_address: form.querySelector<HTMLInputElement>("#wallet-address")!.value,
+                    destination_currency: form.querySelector<HTMLSelectElement>("#destination-currency")!.value,
+                }),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error);
+
+            await loadOnramp();
+            (window as any)
+                .StripeOnramp(form.dataset.key)
+                .createSession({ clientSecret: result.client_secret })
+                .mount("#onramp-element");
+            form.hidden = true;
+        } catch (cause) {
+            error.textContent = cause instanceof Error ? cause.message : "Could not start the purchase.";
+            button.disabled = false;
+        }
+    });
+</script>

@@ -1,0 +1,34 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { SOLANA_ADDRESS, isSolanaAddress } from "../lib/solana";
+
+const address = Astro.url.searchParams.get("address")?.trim();
+const kind = Astro.url.searchParams.get("kind") === "token" ? "t" : "a";
+if (isSolanaAddress(address)) return Astro.redirect(`/${kind}/solana/${address}`);
+---
+
+<Layout title="NotWallet" description="Look up a Solana address or token, or buy crypto.">
+    <h1 class="page-title">Look up anything on Solana.</h1>
+    <form method="get" action="/" class="mt-10 max-w-2xl">
+        <label for="address" class="block font-semibold">Address or token mint</label>
+        <input
+            id="address"
+            name="address"
+            class="field mt-2 font-mono"
+            required
+            autocomplete="off"
+            spellcheck="false"
+            pattern={`\\s*${SOLANA_ADDRESS.source.slice(1, -1)}\\s*`}
+            title="A Solana address: 32 to 44 base58 characters"
+            value={address ?? ""}
+        />
+        {address && <p class="mt-2 text-sm text-red-700">That is not a Solana address.</p>}
+        <div class="mt-4 flex flex-wrap gap-3">
+            <button class="button" name="kind" value="address">Look up address</button>
+            <button class="button" name="kind" value="token">Look up token</button>
+        </div>
+    </form>
+    <p class="mt-12 text-lg">
+        Need SOL or USDC? <a href="/buy-crypto" class="font-semibold text-amethyst underline">Buy crypto with Stripe</a>.
+    </p>
+</Layout>

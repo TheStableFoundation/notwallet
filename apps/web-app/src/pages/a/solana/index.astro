@@ -1,0 +1,26 @@
+---
+import AddressBlock from "../../../components/AddressBlock.astro";
+import LinkList from "../../../components/LinkList.astro";
+import Layout from "../../../layouts/Layout.astro";
+
+const BACH = "CTQBjyrX8pYyqbNa8vAhQfnRXfu9cUxnvrxj5PvbzTmf";
+
+const explorers = [
+    { name: "Jupiter", url: `https://jup.ag/tokens/${BACH}`, description: "Swap" },
+    { name: "Solscan", url: `https://solscan.io/token/${BACH}`, description: "Network analytics" },
+    { name: "Birdeye", url: `https://birdeye.so/token/${BACH}`, description: "Price and markets" },
+];
+
+const resources = [
+    { name: "bach.money", url: "https://bach.money", description: "Official website" },
+    { name: "Documentation", url: "https://docs.bach.money", description: "How BACH works" },
+];
+---
+
+<Layout title="The Stable Foundation - NotWallet" description="The Stable Foundation and its BACH token.">
+    <h1 class="page-title">The Stable Foundation</h1>
+    <p class="mt-6 max-w-2xl text-lg">BACH is the governance token of The Stable Foundation.</p>
+    <AddressBlock label="BACH mint" address={BACH} />
+    <LinkList heading="Explore BACH" links={explorers} />
+    <LinkList heading="Learn more" links={resources} />
+</Layout>

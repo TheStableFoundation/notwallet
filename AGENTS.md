@@ -14,7 +14,7 @@ isolation from the root.
 | `crates/` | Rust workspace for the wallet core (`wallet-kit`, `wallet-core-*`, `wallet-constants`) and the UniFFI bindings. |
 | `spm/`, `gems/` | Swift package and Ruby gem outputs of the wallet core. |
 | `watchOSApp/`, `wearOSApp/`, `watchGarmin/` | Companion watch apps. |
-| `apps/web`, `apps/extension` | Marketing site and browser extension (see `.agents/specs/monorepo-structure/spec.md`). |
+| `apps/web`, `apps/web-app`, `apps/extension` | Marketing site (notwallet.eu), web app (app.notwallet.eu) and browser extension (see `.agents/specs/monorepo-structure/spec.md`). |
 | `assets/aso/` | App Store, Play and Microsoft Store listing assets and the screenshot generator. |
 | `.agents/skills/`, `.agents/specs/` | Agent skills and specs. Read the matching one before changing that area. |
 

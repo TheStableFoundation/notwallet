@@ -1,0 +1,13 @@
+---
+interface Props {
+    label: string;
+    address: string;
+}
+
+const { label, address } = Astro.props;
+---
+
+<div class="mt-8 bg-lilac px-6 py-5">
+    <p class="text-sm font-semibold">{label}</p>
+    <p class="mt-1 break-all font-mono text-sm sm:text-base">{address}</p>
+</div>
