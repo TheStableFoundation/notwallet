@@ -131,8 +131,8 @@ and load no analytics or third-party script. Buy Crypto opens Stripe's hosted pa
 | Route on app.notwallet.eu | Rule |
 |---------------------------|------|
 | `/api/rpc` | Only `getBalance`, `getAccountInfo`, `getMultipleAccounts`, `getTokenAccountsByOwner`, `getLatestBlockhash`, `getFeeForMessage`, `getMinimumBalanceForRentExemption`, `simulateTransaction`, `sendTransaction`, `getSignatureStatuses`. 120 requests a minute per address. |
-| `/api/swap/quote`, `/api/swap/build` | Relays to Jupiter |
-| `/api/balances`, `/api/assets` | API keys stay on the server |
+| `/api/swap/quote`, `/api/swap/build` | Relays to Jupiter. Added with mainnet. |
+| `/api/balances`, `/api/assets` | Added with mainnet for prices and names; API keys stay on the server. Devnet balances come from `/api/rpc`. |
 
 Wallet addresses, signatures and request bodies are not logged.
 
@@ -231,7 +231,7 @@ The extension store uploads are done by hand by the owner.
 | I4 | One phrase gives one set of addresses everywhere. | (planned) `crates/wallet-keys/tests/vectors.rs` | Restore a devnet phrase in the Tauri app, web and extension and compare the first 3 addresses |
 | I5 | The bytes signed are the bytes summarised, once. | (planned) `crates/wallet-wasm/tests/signing.rs` | One devnet transfer decoded on-chain matches its summary |
 | I6 | A swap breaking any swap rule is never signed. | (planned) `crates/wallet-tx/tests/swap.rs` | Recorded real transactions, not hand-built ones, pass the same checks |
-| I7 | Nothing reaches mainnet before the gate. | (planned) `apps/web-app/src/pages/api/rpc.test.ts` | `getGenesisHash` is refused by the route and the server has no mainnet URL configured |
+| I7 | Nothing reaches mainnet before the gate. | (planned) `apps/web-app/src/lib/rpc-proxy.test.ts` | `getGenesisHash` is refused by the route and the upstream constant is devnet |
 | I8 | RPC and Jupiter fixtures have the shape the real services return. | none yet (open item 6) | Fixtures are recorded from live responses, with the date in the file |
 
 ### Debugging "my wallet will not unlock"
@@ -274,4 +274,4 @@ The extension store uploads are done by hand by the owner.
 - (planned) `crates/wallet-wasm/tests/signing.rs`
 - (planned) `packages/browser-wallet/src/protocol.test.ts`
 - (planned) `packages/browser-wallet/src/storage.test.ts`
-- (planned) `apps/web-app/src/pages/api/rpc.test.ts`
+- (planned) `apps/web-app/src/lib/rpc-proxy.test.ts`
