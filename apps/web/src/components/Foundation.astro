@@ -1,0 +1,28 @@
+---
+const links = [
+    ["Source code", "https://github.com/TheStableFoundation/notwallet"],
+    ["Whitepaper", "https://docs.google.com/document/d/1loKwRDRYAe_UfPGX56_yFIZ9CkehyUUxTB2kzxHZFhs/edit?usp=sharing"],
+    ["info@bach.money", "mailto:info@bach.money"],
+    ["Instagram", "https://instagram.com/notwalletapp"],
+    ["TikTok", "https://www.tiktok.com/@notwalletapp"],
+];
+---
+
+<section id="contact" class="wrap grid gap-12 py-20 sm:py-28 lg:grid-cols-12">
+    <div id="about" class="lg:col-span-7">
+        <h2 class="headline">Built in the open.</h2>
+        <p class="mt-6 max-w-xl text-xl">
+            NotWallet is open source and made in Stockholm by The Stable Foundation. Read the code,
+            report a problem, or say hello.
+        </p>
+    </div>
+    <ul class="self-end border-t-2 border-ink lg:col-span-5">
+        {
+            links.map(([name, url]) => (
+                <li class="border-b border-ink/20">
+                    <a href={url} class="block py-4 text-xl font-semibold hover:text-amethyst">{name}</a>
+                </li>
+            ))
+        }
+    </ul>
+</section>

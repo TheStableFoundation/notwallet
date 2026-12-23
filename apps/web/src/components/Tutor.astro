@@ -1,0 +1,51 @@
+---
+const examples = [
+    {
+        question: "What is a stablecoin?",
+        answer: "A stablecoin is a token designed to hold a steady value, usually one dollar. It does that with reserves or an algorithm, so the peg can break.",
+    },
+    {
+        question: "How do I keep my wallet safe?",
+        answer: "Write your recovery phrase on paper and keep it somewhere private. Never type it into a website or send it to anyone, including someone who says they are support.",
+    },
+    {
+        question: "Why do I need SOL for fees?",
+        answer: "Solana charges a small fee for every transaction, and it is paid in SOL. Keep a little SOL in your wallet even if you mostly hold other tokens.",
+    },
+];
+---
+
+<section id="features" class="wrap grid gap-12 py-20 sm:py-28 lg:grid-cols-12">
+    <div class="lg:col-span-5">
+        <h2 class="headline">Ask before you send.</h2>
+        <p class="mt-6 max-w-md text-xl">
+            Amethyst is a tutor built into the app. The model runs on your phone or computer, so your
+            conversation isn't sent to a server. It explains how things work and doesn't tell you what
+            to buy.
+        </p>
+        <p class="mt-4 max-w-md text-ink/70">
+            The model is a one-time download of about 1.3 GB on phones and 2.5 GB on computers.
+            After that it answers offline. Looking up your own balances still needs a connection.
+        </p>
+    </div>
+    <fieldset class="lg:col-span-7">
+        <legend class="sr-only">Example questions</legend>
+        {
+            examples.map(({ question, answer }, index) => (
+                <div class="border-t-2 border-ink">
+                    <input type="radio" name="example" id={`q${index}`} class="peer sr-only" checked={index === 0} />
+                    <label
+                        for={`q${index}`}
+                        class="block cursor-pointer py-5 text-2xl font-bold hover:text-amethyst peer-checked:text-amethyst peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-amethyst"
+                    >
+                        {question}
+                    </label>
+                    <div class="mb-5 hidden bg-lilac p-6 peer-checked:block">
+                        <p class="text-sm font-semibold">Example answer</p>
+                        <p class="mt-2 text-lg">{answer}</p>
+                    </div>
+                </div>
+            ))
+        }
+    </fieldset>
+</section>
