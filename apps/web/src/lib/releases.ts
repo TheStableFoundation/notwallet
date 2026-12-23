@@ -1,5 +1,3 @@
-import type { APIRoute } from 'astro'
-
 const GITHUB_REPO = 'TheStableFoundation/notwallet'
 
 interface GitHubAsset {
@@ -17,7 +15,7 @@ interface GitHubRelease {
   assets: GitHubAsset[]
 }
 
-interface PlatformDownload {
+export interface PlatformDownload {
   platform: string
   arch?: string
   filename: string
@@ -25,7 +23,7 @@ interface PlatformDownload {
   downloadUrl: string
 }
 
-interface DownloadsResponse {
+export interface DownloadsData {
   version: string
   published_at: string
   downloads: {
@@ -106,59 +104,49 @@ function categorizeAsset(asset: GitHubAsset): PlatformDownload | null {
   return null
 }
 
-export const GET: APIRoute = async () => {
-  try {
-    const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-    })
+const TTL_MS = 60 * 60 * 1000
+// After a failure, wait before asking GitHub again.
+const RETRY_MS = 60 * 1000
 
-    if (!response.ok) {
-      throw new Error(`GitHub API error: ${response.status}`)
-    }
+let cached: DownloadsData | null = null
+let fetchAfter = 0
 
-    const release: GitHubRelease = await response.json()
+async function fetchDownloads(): Promise<DownloadsData> {
+  const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!response.ok) throw new Error(`GitHub API error: ${response.status}`)
 
-    const downloads: DownloadsResponse = {
-      version: release.tag_name,
-      published_at: release.published_at,
-      downloads: {
-        macos: [],
-        windows: [],
-        linux: [],
-      },
-    }
-
-    // Categorize assets
-    for (const asset of release.assets) {
-      const categorized = categorizeAsset(asset)
-      if (categorized) {
-        if (categorized.platform === 'macos') {
-          downloads.downloads.macos.push(categorized)
-        } else if (categorized.platform === 'windows') {
-          downloads.downloads.windows.push(categorized)
-        } else if (categorized.platform === 'linux') {
-          downloads.downloads.linux.push(categorized)
-        }
-      }
-    }
-
-    return new Response(JSON.stringify(downloads), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-      },
-    })
-  } catch (error) {
-    console.error('Error fetching releases:', error)
-    return new Response(JSON.stringify({ error: 'Failed to fetch releases' }), {
-      status: 500,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
+  const release: GitHubRelease = await response.json()
+  const data: DownloadsData = {
+    version: release.tag_name,
+    published_at: release.published_at,
+    downloads: { macos: [], windows: [], linux: [] },
   }
+  for (const asset of release.assets) {
+    const download = categorizeAsset(asset)
+    if (download) data.downloads[download.platform as keyof DownloadsData['downloads']].push(download)
+  }
+  return data
+}
+
+/**
+ * Desktop installers of the latest GitHub release, cached for an hour.
+ * A failed refresh keeps serving the previous answer; null means there is none.
+ */
+export async function getDownloads(): Promise<DownloadsData | null> {
+  if (Date.now() >= fetchAfter) {
+    try {
+      cached = await fetchDownloads()
+      fetchAfter = Date.now() + TTL_MS
+    } catch (error) {
+      console.error('Error fetching releases:', error)
+      fetchAfter = Date.now() + RETRY_MS
+    }
+  }
+  return cached
 }
