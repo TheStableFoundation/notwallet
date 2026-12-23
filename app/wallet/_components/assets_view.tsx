@@ -66,8 +66,8 @@ export default function AssetsView({
     await selectionFeedback();
     const url =
       token === SOLANA
-        ? "https://notwallet.eu/t/solana"
-        : `https://notwallet.eu/t/solana/${token}`;
+        ? "https://app.notwallet.eu/t/solana"
+        : `https://app.notwallet.eu/t/solana/${token}`;
     openUrl(url);
   };
 

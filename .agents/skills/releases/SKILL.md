@@ -35,7 +35,8 @@ Xcode from `.xcode-version`; `asios-fixplist` rewrites beta toolchain stamps if 
 
 ## Credentials a release build needs
 
-- Onramp: `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`.
+- Onramp: `STRIPE_PUBLISHABLE_KEY`. The secret key is set on `notwallet-app` in smbCloud and never
+  goes into a build.
 - RPC URLs for mainnet, testnet and devnet, read at compile time by `dotenv_codegen` in
   `crates/wallet-constants` from `.env` (see `.env.example`).
 - Backend `DEPLOY_KEY` and base URL in `src-tauri/src/constants/network.rs`; Birdeye key in the

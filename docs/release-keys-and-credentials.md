@@ -32,18 +32,13 @@ pub const BIRDEYE_API_KEY: &str = "YOUR_API_KEY_HERE";
 
 We are using Stripe and only available in the EU.
 
-Stripe secret key in the `src-tauri/src/constants/onramp.rs`.
+The app build reads only the publishable key from `.env`:
 
-```toml
-STRIPE_SECRET_KEY = "your_stripe_secret_key"
+```sh
+STRIPE_PUBLISHABLE_KEY="your_stripe_publishable_key"
 ```
 
-Other keys are in the `lib/crate/generated.ts`.
-
-```typescript
-/* This file is generated and managed by tsync */
-
-export const STRIPE_PUBLISHABLE_KEY = "your_stripe_publishable_key";
-```
+The secret key never goes into a build. Set it on the `notwallet-app` server (`apps/web-app`)
+in smbCloud, which creates onramp sessions for the app.
 
 Now you are ready to build [NotWallet Crypto non-custodial Solana crypto wallet](https://github.com/TheStableFoundation/notwallet) for production release.

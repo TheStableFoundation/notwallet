@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
       return failed;
     }
     const session = await response.json();
-    return json(200, { client_secret: session.client_secret });
+    return json(200, { id: session.id, client_secret: session.client_secret });
   } catch (error) {
     console.error("Error creating onramp session:", error);
     return failed;

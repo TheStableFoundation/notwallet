@@ -5802,7 +5802,6 @@ name = "notwallet"
 version = "1.0.0"
 dependencies = [
  "async-trait",
- "base64 0.21.7",
  "bip39",
  "bs58",
  "chrono",

@@ -6,10 +6,9 @@
 
 ## Onramp provider
 
-Currently only support Stripe crypto onramp. See:
-
-- STRIPE_SECRET_KEY
-- STRIPE_PUBLISHABLE_KEY
+Only the Stripe crypto onramp is supported. The app build needs `STRIPE_PUBLISHABLE_KEY`.
+`STRIPE_SECRET_KEY` stays on the `notwallet-app` server (`apps/web-app`), which creates onramp
+sessions.
 
 ## RPC URLs
 

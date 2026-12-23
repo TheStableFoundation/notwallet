@@ -139,11 +139,6 @@ export interface OnrampSession {
 /** Error type for Stripe operations */
 export type StripeError =
   | { "RequestError": Error }
-  | {
-      "InvalidApiKey": {
-        [key: PropertyKey]: never;
-      }
-    }
   | { "ApiError": string };
 
 export interface Seed {
