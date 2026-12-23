@@ -1,4 +1,3 @@
 pub mod balance;
-pub mod create_seed_phrase;
-pub mod derive_keypair;
+pub use smbcloud_wallet_keys::{create_seed_phrase, derive_keypair};
 pub mod import_wallet;

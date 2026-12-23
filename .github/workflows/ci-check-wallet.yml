@@ -1,0 +1,39 @@
+name: Checks Wallet
+
+# Tests for the crates that handle keys and transactions.
+on:
+  pull_request:
+    # No branches filter, so stacked PRs are checked too.
+    paths: &wallet-paths
+      - "crates/**"
+      - ".github/workflows/ci-check-wallet.yml"
+  push:
+    branches:
+      - main
+      - development
+    paths: *wallet-paths
+  workflow_dispatch:
+
+concurrency:
+  group: ci-check-wallet-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates
+      - run: cargo test -p smbcloud-wallet-keys
+      - run: cargo build -p smbcloud-wallet-keys --target wasm32-unknown-unknown
