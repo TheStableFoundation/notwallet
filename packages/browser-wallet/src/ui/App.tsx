@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { WalletClientError, type Send } from "../client";
 import type { Status } from "../protocol";
-import { Home } from "./Home";
+import { ExtensionHome, Home } from "./Home";
+import type { ExternalSigner } from "../standard";
 import "./wallet.css";
 
 export const MIN_PASSWORD_LENGTH = 10;
@@ -291,7 +292,21 @@ function Locked({ send, onDone }: { send: Send; onDone: () => void }) {
   );
 }
 
-export function App({ send }: { send: Send }) {
+export function App({
+  send,
+  findExtension,
+  settings,
+}: {
+  send: Send;
+  /** Set on the web, where the extension can be the signer instead. */
+  findExtension?: (found: (signer: ExternalSigner) => void) => void;
+  /** Extra settings of the shell showing the wallet. */
+  settings?: ReactNode;
+}) {
+  const [signer, setSigner] = useState<ExternalSigner | null>(null);
+  const [extensionAddress, setExtensionAddress] = useState("");
+  const extension = useAction();
+  useEffect(() => findExtension?.((found) => setSigner(() => found)), [findExtension]);
   const [status, setStatus] = useState<Status["status"] | null>(null);
   const [failed, setFailed] = useState("");
   /** Keeps onboarding mounted while the new phrase is backed up. */
@@ -324,7 +339,19 @@ export function App({ send }: { send: Send }) {
   else if (status === "locked") screen = <Locked send={send} onDone={finish} />;
   else if (status === "empty" || (onboarding && status === "unlocked")) {
     screen = <Welcome send={send} onDone={finish} />;
-  } else if (status === "unlocked") screen = <Home send={send} onChange={refresh} />;
+  } else if (status === "unlocked") screen = <Home send={send} onChange={refresh} extra={settings} />;
+
+  const offerExtension = signer && (status === "locked" || status === "empty");
+  if (signer && extensionAddress) {
+    screen = (
+      <ExtensionHome
+        send={send}
+        signer={signer}
+        address={extensionAddress}
+        onDisconnect={() => setExtensionAddress("")}
+      />
+    );
+  }
 
   return (
     <div className="nw">
@@ -334,7 +361,21 @@ export function App({ send }: { send: Send }) {
           Devnet test network
         </span>
       </header>
-      <main>{screen}</main>
+      <main>
+        {screen}
+        {offerExtension && !extensionAddress && (
+          <>
+            <ErrorText>{extension.error}</ErrorText>
+            <button
+              className="nw-secondary"
+              disabled={extension.busy}
+              onClick={() => extension.run(async () => setExtensionAddress(await signer.connect()))}
+            >
+              Use the extension
+            </button>
+          </>
+        )}
+      </main>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 //! `.agents/specs/browser-wallet/spec.md`.
 
 pub mod amount;
+pub mod describe;
 pub mod message;
 pub mod programs;
 pub mod swap;

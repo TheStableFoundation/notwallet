@@ -17,6 +17,8 @@ const DEFAULT_RPC = "https://app.notwallet.eu/api/rpc";
 const rpc = process.env.NOTWALLET_RPC || DEFAULT_RPC;
 const outDir = resolve(here, `dist_${browser}`);
 
+const icon = readFileSync(resolve(here, "public/icon-32.png")).toString("base64");
+
 await build({
   configFile: false,
   root: resolve(here, "src"),
@@ -35,6 +37,7 @@ await build({
       input: {
         popup: resolve(here, "src/popup.html"),
         wallet: resolve(here, "src/wallet.html"),
+        approve: resolve(here, "src/approve.html"),
         background: resolve(here, "src/background.ts"),
       },
       output: {
@@ -43,6 +46,25 @@ await build({
     },
   },
 });
+
+// Content scripts can't be modules, so each is bundled on its own.
+for (const name of ["content", "inpage"]) {
+  await build({
+    configFile: false,
+    publicDir: false,
+    define: { __ICON__: JSON.stringify(`data:image/png;base64,${icon}`) },
+    build: {
+      outDir,
+      emptyOutDir: false,
+      lib: {
+        entry: resolve(here, `src/${name}.ts`),
+        formats: ["iife"],
+        name: `notwallet_${name}`,
+        fileName: () => `${name}.js`,
+      },
+    },
+  });
+}
 
 const manifest = JSON.parse(readFileSync(resolve(here, "manifest.json"), "utf8"));
 manifest.version = JSON.parse(readFileSync(resolve(here, "package.json"), "utf8")).version;

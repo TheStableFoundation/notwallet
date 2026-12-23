@@ -4,9 +4,10 @@ import browser from "webextension-polyfill";
 import { createClient } from "../../../packages/browser-wallet/src/client";
 import type { Response } from "../../../packages/browser-wallet/src/protocol";
 import { App } from "../../../packages/browser-wallet/src/ui/App";
+import { ConnectedSites } from "./connected-sites";
 
 export const send = createClient((request) => browser.runtime.sendMessage(request) as Promise<Response>);
 
 export function mount() {
-  createRoot(document.getElementById("wallet")!).render(<App send={send} />);
+  createRoot(document.getElementById("wallet")!).render(<App send={send} settings={<ConnectedSites />} />);
 }

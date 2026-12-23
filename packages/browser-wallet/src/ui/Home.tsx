@@ -1,8 +1,9 @@
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { fromUnits, toUnits } from "../amount";
 import { WalletClientError, type Send } from "../client";
-import type { Account, Balances, PreparedTransfer } from "../protocol";
+import type { Account, Balances, TransferSummary } from "../protocol";
+import type { ExternalSigner } from "../standard";
 import { ErrorText, Form, message, Password, Phrase, Remove, useAction } from "./App";
 
 const SOL_DECIMALS = 9;
@@ -11,7 +12,16 @@ const explorer = (signature: string) => `https://explorer.solana.com/tx/${signat
 
 type View = "home" | "send" | "receive" | "settings";
 
-export function Home({ send, onChange }: { send: Send; onChange: () => void }) {
+/** A transfer waiting for the user's yes. */
+type Review = {
+  summary: TransferSummary;
+  network_fee: string;
+  decimals: number;
+  confirm: () => Promise<string>;
+};
+type Prepare = (input: { to: string; amount: string; mint?: string }) => Promise<Review>;
+
+export function Home({ send, onChange, extra }: { send: Send; onChange: () => void; extra?: ReactNode }) {
   const [view, setView] = useState<View>("home");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [active, setActive] = useState("");
@@ -43,10 +53,17 @@ export function Home({ send, onChange }: { send: Send; onChange: () => void }) {
     load();
   };
 
-  if (view === "send") return <SendScreen send={send} balances={balances} onBack={back} />;
-  if (view === "receive") return <Receive account={account} onBack={back} />;
+  const prepare: Prepare = async (input) => {
+    const prepared = await send("prepare_transfer", input);
+    return {
+      ...prepared,
+      confirm: async () => (await send("confirm_transaction", { pending_id: prepared.pending_id })).signature,
+    };
+  };
+  if (view === "send") return <SendScreen prepare={prepare} balances={balances} onBack={back} />;
+  if (view === "receive") return <Receive address={account.pubkey} onBack={back} />;
   if (view === "settings") {
-    return <Settings send={send} account={account} onBack={back} onChange={onChange} />;
+    return <Settings send={send} account={account} onBack={back} onChange={onChange} extra={extra} />;
   }
 
   return (
@@ -72,19 +89,7 @@ export function Home({ send, onChange }: { send: Send; onChange: () => void }) {
         </select>
       </label>
 
-      <p className="nw-balance">
-        {balances ? fromUnits(balances.lamports, SOL_DECIMALS) : "…"} <span>SOL</span>
-      </p>
-      {balances && balances.tokens.length > 0 && (
-        <ul className="nw-tokens">
-          {balances.tokens.map((token) => (
-            <li key={token.mint}>
-              <span title={token.mint}>{short(token.mint)}</span>
-              <strong>{fromUnits(token.amount, token.decimals)}</strong>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Holdings balances={balances} />
       <ErrorText>{error}</ErrorText>
       {error && (
         <button className="nw-link" onClick={load}>
@@ -115,19 +120,39 @@ export function Home({ send, onChange }: { send: Send; onChange: () => void }) {
   );
 }
 
+function Holdings({ balances }: { balances: Balances | null }) {
+  return (
+    <>
+      <p className="nw-balance">
+        {balances ? fromUnits(balances.lamports, SOL_DECIMALS) : "…"} <span>SOL</span>
+      </p>
+      {balances && balances.tokens.length > 0 && (
+        <ul className="nw-tokens">
+          {balances.tokens.map((token) => (
+            <li key={token.mint}>
+              <span title={token.mint}>{short(token.mint)}</span>
+              <strong>{fromUnits(token.amount, token.decimals)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function SendScreen({
-  send,
+  prepare,
   balances,
   onBack,
 }: {
-  send: Send;
+  prepare: Prepare;
   balances: Balances | null;
   onBack: () => void;
 }) {
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const [mint, setMint] = useState("");
-  const [prepared, setPrepared] = useState<PreparedTransfer | null>(null);
+  const [prepared, setPrepared] = useState<Review | null>(null);
   const [signature, setSignature] = useState("");
   const { busy, error, run, setError } = useAction();
   const token = balances?.tokens.find((t) => t.mint === mint);
@@ -181,8 +206,7 @@ function SendScreen({
           onClick={() =>
             run(async () => {
               try {
-                const result = await send("confirm_transaction", { pending_id: prepared.pending_id });
-                setSignature(result.signature);
+                setSignature(await prepared.confirm());
               } catch (e) {
                 // A prepared transaction works once: go back and prepare again.
                 setPrepared(null);
@@ -208,7 +232,7 @@ function SendScreen({
           const units = toUnits(amount, decimals);
           if (!units) return setError("Enter an amount above zero.");
           run(async () => {
-            setPrepared(await send("prepare_transfer", { to, amount: units, mint: mint || undefined }));
+            setPrepared(await prepare({ to, amount: units, mint: mint || undefined }));
           });
         }}
       >
@@ -243,19 +267,19 @@ function SendScreen({
   );
 }
 
-function Receive({ account, onBack }: { account: Account; onBack: () => void }) {
+function Receive({ address, onBack }: { address: string; onBack: () => void }) {
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    QRCode.toDataURL(account.pubkey, { margin: 1, width: 480 }).then(setCode, () => setCode(""));
-  }, [account.pubkey]);
+    QRCode.toDataURL(address, { margin: 1, width: 480 }).then(setCode, () => setCode(""));
+  }, [address]);
   return (
     <section>
       <h1>Receive</h1>
       {code && <img className="nw-qr" src={code} alt="QR code of your address" />}
-      <p className="nw-address">{account.pubkey}</p>
+      <p className="nw-address">{address}</p>
       <button
-        onClick={() => navigator.clipboard.writeText(account.pubkey).then(() => setCopied(true))}
+        onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true))}
       >
         {copied ? "Copied" : "Copy address"}
       </button>
@@ -271,11 +295,13 @@ function Settings({
   account,
   onBack,
   onChange,
+  extra,
 }: {
   send: Send;
   account: Account;
   onBack: () => void;
   onChange: () => void;
+  extra?: ReactNode;
 }) {
   const [name, setName] = useState(account.name);
   const [password, setPassword] = useState("");
@@ -341,6 +367,8 @@ function Settings({
       )}
       <ErrorText>{error}</ErrorText>
 
+      {extra}
+
       <h2>This browser</h2>
       <button
         onClick={() =>
@@ -361,6 +389,62 @@ function Settings({
       )}
       <button className="nw-link" onClick={onBack}>
         Back
+      </button>
+    </section>
+  );
+}
+
+/** The web app using the extension's keys: it builds, the extension signs. */
+export function ExtensionHome({
+  send,
+  signer,
+  address,
+  onDisconnect,
+}: {
+  send: Send;
+  signer: ExternalSigner;
+  address: string;
+  onDisconnect: () => void;
+}) {
+  const [view, setView] = useState<"home" | "send" | "receive">("home");
+  const [balances, setBalances] = useState<Balances | null>(null);
+  const { error, run } = useAction();
+  const load = useCallback(
+    () => run(async () => setBalances(await send("get_assets_for", { address }))),
+    [send, address, run],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+  const back = () => {
+    setView("home");
+    load();
+  };
+
+  const prepare: Prepare = async (input) => {
+    const built = await send("build_transfer", { from: address, ...input });
+    return { ...built, confirm: () => signer.signAndSend(built.transaction, address) };
+  };
+  if (view === "send") return <SendScreen prepare={prepare} balances={balances} onBack={back} />;
+  if (view === "receive") return <Receive address={address} onBack={back} />;
+  return (
+    <section>
+      <p>
+        Using your extension account <span className="nw-address">{short(address)}</span>
+      </p>
+      <Holdings balances={balances} />
+      <ErrorText>{error}</ErrorText>
+      <div className="nw-actions">
+        <button onClick={() => setView("send")} disabled={!balances}>
+          Send
+        </button>
+        <button onClick={() => setView("receive")}>Receive</button>
+      </div>
+      <button
+        className="nw-link"
+        onClick={() => run(async () => signer.disconnect().then(onDisconnect))}
+      >
+        Disconnect
       </button>
     </section>
   );

@@ -42,6 +42,26 @@ export type PreparedTransfer = {
   decimals: number;
 };
 
+export type SiteAction =
+  | { kind: "sol"; to: string; amount: string }
+  | { kind: "token"; mint: string; to_account: string; amount: string; decimals: number }
+  | { kind: "open_account"; owner: string; mint: string };
+
+export type PreparedSite = {
+  pending_id: string;
+  description: { actions: SiteAction[]; priority_fee: string };
+  network_fee: string;
+};
+
+/** A transfer built for a signer outside this wallet. */
+export type BuiltTransfer = {
+  /** Base64 wire transaction with an empty signature. */
+  transaction: string;
+  summary: TransferSummary;
+  network_fee: string;
+  decimals: number;
+};
+
 export type Commands = {
   get_status: [{}, Status];
   onboarding_create_wallet: [{ password: string }, { phrase: string }];
@@ -56,6 +76,10 @@ export type Commands = {
   get_wallet_assets_balance: [{}, Balances];
   prepare_transfer: [{ to: string; amount: string; mint?: string }, PreparedTransfer];
   confirm_transaction: [{ pending_id: string }, { signature: string }];
+  get_assets_for: [{ address: string }, Balances];
+  build_transfer: [{ from: string; to: string; amount: string; mint?: string }, BuiltTransfer];
+  prepare_site_transaction: [{ transaction: string; account: string }, PreparedSite];
+  sign_transaction: [{ pending_id: string }, { transaction: string }];
   sign_message: [{ message: string }, { signature: string }];
   destroy_all_wallets: [{}, {}];
 };
