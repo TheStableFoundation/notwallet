@@ -6,6 +6,7 @@ on:
     # No branches filter, so stacked PRs are checked too.
     paths: &wallet-paths
       - "crates/**"
+      - "packages/browser-wallet/**"
       - ".github/workflows/ci-check-wallet.yml"
   push:
     branches:
@@ -37,4 +38,19 @@ jobs:
           workspaces: crates
       - run: cargo test -p smbcloud-wallet-keys
       - run: cargo test -p smbcloud-wallet-tx
+      - run: cargo test -p smbcloud-wallet-wasm
       - run: cargo build -p smbcloud-wallet-keys --target wasm32-unknown-unknown
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: packages/browser-wallet/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: taiki-e/install-action@wasm-pack
+      - name: Test the browser package against the WASM build
+        working-directory: packages/browser-wallet
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:wasm
+          pnpm test
+          pnpm check

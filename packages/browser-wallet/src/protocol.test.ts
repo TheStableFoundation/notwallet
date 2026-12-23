@@ -1,0 +1,121 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import initWasm, { Wallet } from "../wasm/smbcloud_wallet_wasm.js";
+import { createClient } from "./client";
+import { AUTO_LOCK_SECONDS, createEngine } from "./engine";
+import type { Rpc } from "./rpc";
+import type { Envelope, SessionKeys, VaultStorage } from "./storage";
+
+const PASSWORD = "correct horse battery";
+const PHRASE = `${"abandon ".repeat(11)}about`;
+const RECIPIENT = "GHwjki2QkzkY9ZsDWEpvxk8EAckm8FuAtsohQYW9RFnj";
+
+beforeAll(async () => {
+  await initWasm({ module_or_path: readFileSync(new URL("../wasm/smbcloud_wallet_wasm_bg.wasm", import.meta.url)) });
+});
+
+function memory<T>() {
+  let value: T | null = null;
+  return {
+    get: async () => value,
+    set: async (next: T) => void (value = next),
+    clear: async () => void (value = null),
+  };
+}
+
+const sent: string[] = [];
+// Shaped like the Solana JSON-RPC results the engine reads.
+const rpc = (async (method: string, params: any[] = []) => {
+  switch (method) {
+    case "getMultipleAccounts":
+      return { value: params[0].map(() => null) };
+    case "getLatestBlockhash":
+      return { value: { blockhash: "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi" } };
+    case "getMinimumBalanceForRentExemption":
+      return 2039280;
+    case "getFeeForMessage":
+      return { value: 5000 };
+    case "sendTransaction":
+      sent.push(params[0]);
+      return "signature";
+    case "getBalance":
+      return { value: 1_500_000_000 };
+    case "getTokenAccountsByOwner":
+      return { value: [] };
+    default:
+      throw new Error(`unexpected ${method}`);
+  }
+}) as Rpc;
+
+function wallet(storage: VaultStorage = memory<Envelope>(), sessionKeys?: SessionKeys) {
+  const time = { now: 1_000 };
+  const engine = createEngine({ session: new Wallet(), storage, rpc, sessionKeys, now: () => time.now });
+  const replies: unknown[] = [];
+  const send = createClient(async (request) => {
+    const response = await engine.handle(request);
+    replies.push(response);
+    return response;
+  });
+  return { engine, send, storage, time, replies };
+}
+
+async function code(promise: Promise<unknown>) {
+  return promise.then(
+    () => "ok",
+    (error) => error.code,
+  );
+}
+
+describe("protocol", () => {
+  it("creates, sends and confirms without a secret in any reply but the first phrase", async () => {
+    const { send, replies } = wallet();
+    const { phrase } = await send("onboarding_create_wallet", { password: PASSWORD });
+    const { accounts } = await send("get_all_keypairs", {});
+    expect(accounts).toHaveLength(1);
+    expect(await send("get_wallet_assets_balance", {})).toEqual({ lamports: "1500000000", tokens: [] });
+    const prepared = await send("prepare_transfer", { to: RECIPIENT, amount: "1000000" });
+    expect(prepared.summary.fee).toBe("2500");
+    expect(await send("confirm_transaction", { pending_id: prepared.pending_id })).toEqual({
+      signature: "signature",
+    });
+    expect(sent).toHaveLength(1);
+    const later = JSON.stringify(replies.slice(1));
+    expect(later).not.toContain(phrase);
+    expect(later).not.toMatch(/privkey|private/i);
+  });
+
+  it("rejects unknown commands and versions", async () => {
+    const { engine } = wallet();
+    for (const request of [
+      { v: 1, id: 1, command: "toString", args: {} },
+      { v: 2, id: 2, command: "get_status", args: {} },
+    ]) {
+      expect(await engine.handle(request)).toMatchObject({ ok: false, error: { code: "unknown_command" } });
+    }
+  });
+
+  it("locks after inactivity", async () => {
+    const { send, time } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    time.now += AUTO_LOCK_SECONDS;
+    expect((await send("get_status", {})).status).toBe("locked");
+    expect(await code(send("get_all_keypairs", {}))).toBe("locked");
+  });
+
+  it("restores a stopped extension worker until auto-lock", async () => {
+    const storage = memory<Envelope>();
+    const keys = memory<{ key: string; expires: number }>();
+    await wallet(storage, keys).send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const restarted = wallet(storage, keys);
+    expect((await restarted.send("get_status", {})).status).toBe("unlocked");
+    await restarted.send("lock", {});
+    expect((await wallet(storage, keys).send("get_status", {})).status).toBe("locked");
+  });
+
+  it("does not replace a locked wallet", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    await send("lock", {});
+    expect(await code(send("onboarding_create_wallet", { password: PASSWORD }))).toBe("locked");
+  });
+});

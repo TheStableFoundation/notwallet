@@ -1,0 +1,254 @@
+// The worker side: answers protocol requests with the Rust session, storage and
+// the network. Keys never leave the session.
+
+import { PROTOCOL_VERSION, type Command, type Request, type Response, type WalletError } from "./protocol";
+import { RpcError, type Rpc } from "./rpc";
+import type { SessionKeys, VaultStorage } from "./storage";
+
+export const AUTO_LOCK_SECONDS = 15 * 60;
+const TOKEN_PROGRAMS = [
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+];
+const TOKEN_ACCOUNT_SIZE = 165;
+
+/** The generated `Wallet` class. */
+export type Session = { handle(command: string, args: string, now: number): string };
+
+export type Dependencies = {
+  session: Session;
+  storage: VaultStorage;
+  rpc: Rpc;
+  /** Set in the extension, whose worker is stopped when idle. */
+  sessionKeys?: SessionKeys;
+  now?: () => number;
+};
+
+class Refused extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function text(args: any, name: string): string {
+  const value = args?.[name];
+  if (typeof value !== "string") throw new Refused("invalid_input", `Missing ${name}`);
+  return value;
+}
+
+export function createEngine({ session, storage, rpc, sessionKeys, now }: Dependencies) {
+  const clock = now ?? (() => Math.floor(Date.now() / 1000));
+  let lastUsed = clock();
+  let queue: Promise<unknown> = Promise.resolve();
+
+  function call(command: string, args: object = {}): any {
+    const reply = JSON.parse(session.handle(command, JSON.stringify(args), clock()));
+    if (!reply.ok) throw new Refused(reply.error.code, reply.error.message);
+    return reply.result;
+  }
+
+  const unlocked = () => call("state").unlocked as boolean;
+
+  async function lock() {
+    call("lock");
+    await sessionKeys?.clear();
+  }
+
+  /** Locks after inactivity, or brings back a session the browser stopped. */
+  async function refresh() {
+    if (unlocked()) {
+      if (clock() - lastUsed >= AUTO_LOCK_SECONDS) await lock();
+      return;
+    }
+    const held = await sessionKeys?.get();
+    if (!held) return;
+    const envelope = await storage.get();
+    if (!envelope || held.expires <= clock()) return sessionKeys!.clear();
+    call("unlock", { key: held.key, envelope });
+  }
+
+  async function holdKey() {
+    if (!sessionKeys || !unlocked()) return;
+    await sessionKeys.set({ key: call("export_key").key, expires: clock() + AUTO_LOCK_SECONDS });
+  }
+
+  /** Runs a session command that changes the vault and stores the result. */
+  async function save(command: string, args: object) {
+    const result = call(command, args);
+    try {
+      await storage.set(result.envelope);
+    } catch {
+      // Memory must not run ahead of what is on disk.
+      await lock();
+      throw new Refused("storage", "Could not save your wallet in this browser.");
+    }
+    const { envelope: _, ...rest } = result;
+    return rest;
+  }
+
+  async function balances() {
+    const state = call("state");
+    const account = state.accounts?.find((a: any) => a.id === state.active);
+    if (!account) throw new Refused("locked", "Unlock your wallet first");
+    const [balance, ...owned] = await Promise.all([
+      rpc("getBalance", [account.pubkey]),
+      ...TOKEN_PROGRAMS.map((programId) =>
+        rpc("getTokenAccountsByOwner", [account.pubkey, { programId }, { encoding: "jsonParsed" }]),
+      ),
+    ]);
+    const tokens = owned.flatMap((response, i) =>
+      response.value
+        .map((entry: any) => entry.account.data.parsed.info)
+        .map((info: any) => ({
+          mint: info.mint,
+          program: TOKEN_PROGRAMS[i],
+          amount: info.tokenAmount.amount,
+          decimals: info.tokenAmount.decimals,
+        }))
+        .filter((token: any) => token.amount !== "0"),
+    );
+    return { lamports: String(balance.value), tokens };
+  }
+
+  async function prepareTransfer(args: any) {
+    const to = text(args, "to").trim();
+    const amount = text(args, "amount");
+    const mint: string | undefined = args.mint || undefined;
+
+    let program: string | undefined;
+    let decimals = 9;
+    if (mint) {
+      const info = (await rpc("getAccountInfo", [mint, { encoding: "jsonParsed" }])).value;
+      if (!info?.data?.parsed) throw new Refused("invalid_input", "That token was not found.");
+      program = info.owner;
+      decimals = info.data.parsed.info.decimals;
+    }
+
+    const addresses = call("transfer_accounts", { to, mint, program });
+    const lookup = mint ? [addresses.to, addresses.recipient, addresses.treasury] : [addresses.to];
+    const [accounts, blockhash, rent] = await Promise.all([
+      rpc("getMultipleAccounts", [lookup, { encoding: "base64" }]),
+      rpc("getLatestBlockhash"),
+      rpc("getMinimumBalanceForRentExemption", [TOKEN_ACCOUNT_SIZE]),
+    ]);
+    const [recipient, recipientToken, treasuryToken] = accounts.value;
+
+    const prepared = call("prepare_transfer", {
+      to,
+      amount,
+      token: mint
+        ? {
+            mint,
+            decimals,
+            program,
+            recipient_has_account: Boolean(recipientToken),
+            treasury_has_account: Boolean(treasuryToken),
+          }
+        : null,
+      recipient_owner: recipient?.owner ?? null,
+      blockhash: blockhash.value.blockhash,
+      token_account_rent: String(rent),
+    });
+    const fee = await rpc("getFeeForMessage", [prepared.message]);
+    return {
+      pending_id: prepared.pending_id,
+      summary: prepared.summary,
+      network_fee: String(fee.value ?? 5000),
+      decimals,
+    };
+  }
+
+  const commands: Record<Command, (args: any) => Promise<unknown>> = {
+    async get_status() {
+      const status = unlocked() ? "unlocked" : (await storage.get()) ? "locked" : "empty";
+      return { status, network: "devnet" };
+    },
+    async onboarding_create_wallet(args) {
+      return save("create", { password: text(args, "password"), has_vault: Boolean(await storage.get()) });
+    },
+    async import_solana_wallet(args) {
+      return save("import", {
+        phrase: text(args, "phrase"),
+        password: typeof args.password === "string" ? args.password : "",
+        has_vault: Boolean(await storage.get()),
+      });
+    },
+    async unlock(args) {
+      const envelope = await storage.get();
+      if (!envelope) throw new Refused("invalid_input", "There is no wallet in this browser.");
+      return call("unlock", { password: text(args, "password"), envelope });
+    },
+    async lock() {
+      await lock();
+      return {};
+    },
+    async reveal_recovery_phrase(args) {
+      return call("reveal", {
+        password: text(args, "password"),
+        seed_id: text(args, "seed_id"),
+        envelope: await storage.get(),
+      });
+    },
+    async get_all_keypairs() {
+      const { accounts, active } = call("state");
+      if (!accounts) throw new Refused("locked", "Unlock your wallet first");
+      return { accounts, active };
+    },
+    derive_next_keypair: (args) => save("derive_next", { id: text(args, "seed_id") }),
+    set_active_keypair: (args) => save("set_active", { id: text(args, "id") }),
+    update_username: (args) => save("rename", { id: text(args, "id"), name: text(args, "name") }),
+    get_wallet_assets_balance: balances,
+    prepare_transfer: prepareTransfer,
+    async confirm_transaction(args) {
+      const { transaction } = call("confirm", { id: text(args, "pending_id") });
+      const signature = await rpc("sendTransaction", [transaction, { encoding: "base64" }]);
+      return { signature };
+    },
+    async sign_message(args) {
+      return call("sign_message", { message: text(args, "message") });
+    },
+    async destroy_all_wallets() {
+      await lock();
+      await storage.clear();
+      return {};
+    },
+  };
+
+  async function run(request: Request): Promise<Response> {
+    const { id } = request;
+    const fail = (error: WalletError): Response => ({ id, ok: false, error });
+    if (request.v !== PROTOCOL_VERSION || !Object.hasOwn(commands, request.command)) {
+      return fail({ code: "unknown_command", message: "Unknown command" });
+    }
+    try {
+      await refresh();
+      const result = await commands[request.command as Command](request.args);
+      lastUsed = clock();
+      await holdKey();
+      return { id, ok: true, result };
+    } catch (error) {
+      if (error instanceof Refused) return fail({ code: error.code, message: error.message });
+      if (error instanceof RpcError) return fail({ code: "network", message: error.message });
+      // Unexpected errors are not echoed: they could quote arguments.
+      return fail({ code: "internal", message: "Something went wrong." });
+    }
+  }
+
+  return {
+    /** Requests run one at a time, so vault writes can't interleave. */
+    handle(request: Request): Promise<Response> {
+      const next = queue.then(() => run(request));
+      queue = next;
+      return next;
+    },
+    /** Call from a timer so an idle wallet locks without waiting for a request. */
+    expire(): Promise<void> {
+      const next = queue.then(refresh);
+      queue = next.catch(() => {});
+      return next;
+    },
+  };
+}

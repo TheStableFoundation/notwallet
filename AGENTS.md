@@ -13,6 +13,7 @@ isolation from the root.
 | `src-tauri/` | Tauri backend, `tauri.conf.json` plus one `tauri.prod-*.conf.json` overlay per release channel. |
 | `crates/` | Rust workspace for the wallet core (`wallet-kit`, `wallet-core-*`, `wallet-constants`) and the UniFFI bindings. |
 | `spm/`, `gems/` | Swift package and Ruby gem outputs of the wallet core. |
+| `packages/browser-wallet` | The browser wallet's TypeScript, shared by `apps/web-app` and `apps/extension`. |
 | `watchOSApp/`, `wearOSApp/`, `watchGarmin/` | Companion watch apps. |
 | `apps/web`, `apps/web-app`, `apps/extension` | Marketing site (notwallet.eu), web app (app.notwallet.eu) and browser extension (see `.agents/specs/monorepo-structure/spec.md`). |
 | `assets/aso/` | App Store, Play and Microsoft Store listing assets and the screenshot generator. |
