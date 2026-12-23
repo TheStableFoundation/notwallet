@@ -54,7 +54,7 @@ in `docs/` had drifted from the code.
 ```
 notwallet/
 ├── src/, app/, src-tauri/   # Tauri app
-├── _crates/, _spm/, _gems/  # wallet core and bindings
+├── crates/, spm/, gems/  # wallet core and bindings
 ├── apps/
 │   ├── web/                 # Astro SSR marketing site (was notwallet-web)
 │   └── extension/           # Chrome and Firefox extension (was notwallet-extension)

@@ -37,7 +37,7 @@ Xcode from `.xcode-version`; `asios-fixplist` rewrites beta toolchain stamps if 
 
 - Onramp: `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`.
 - RPC URLs for mainnet, testnet and devnet, read at compile time by `dotenv_codegen` in
-  `_crates/wallet-constants` from `.env` (see `.env.example`).
+  `crates/wallet-constants` from `.env` (see `.env.example`).
 - Backend `DEPLOY_KEY` and base URL in `src-tauri/src/constants/network.rs`; Birdeye key in the
   constants crate.
 - Android upload keystore: stored encrypted under `secrets/`, decrypted with `scripts/decrypt-keystore.sh`.

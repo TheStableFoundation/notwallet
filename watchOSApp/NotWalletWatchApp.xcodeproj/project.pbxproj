@@ -409,7 +409,7 @@
 			mainGroup = 8A78CDEC2E434ED60007B16F;
 			packageReferences = (
 				8A662A8D2E7DB99E00279A65 /* XCRemoteSwiftPackageReference "QRCode" */,
-				8A8928362E95522900EBE823 /* XCLocalSwiftPackageReference "../_crates/WalletKitV3" */,
+				8A8928362E95522900EBE823 /* XCLocalSwiftPackageReference "../crates/WalletKitV3" */,
 			);
 			productRefGroup = 8A78CDF42E434ED60007B16F /* Products */;
 			projectDirPath = "";
@@ -869,9 +869,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		8A8928362E95522900EBE823 /* XCLocalSwiftPackageReference "../_crates/WalletKitV3" */ = {
+		8A8928362E95522900EBE823 /* XCLocalSwiftPackageReference "../crates/WalletKitV3" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../_crates/WalletKitV3;
+			relativePath = ../crates/WalletKitV3;
 		};
 /* End XCLocalSwiftPackageReference section */
 

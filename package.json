@@ -13,7 +13,7 @@
     "check:skills": "node scripts/check-skills.mjs",
     "publish-android": "./scripts/publish-android.sh",
     "publish-ios": "./scripts/publish-ios.sh \"$@\"",
-    "ts": "tsync -i src-tauri/src/ _crates/wallet-kit/src/ _crates/wallet-constants/src/ _crates/wallet-core-model/src/ -o app/lib/crate/generated.ts"
+    "ts": "tsync -i src-tauri/src/ crates/wallet-kit/src/ crates/wallet-constants/src/ crates/wallet-core-model/src/ -o app/lib/crate/generated.ts"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
