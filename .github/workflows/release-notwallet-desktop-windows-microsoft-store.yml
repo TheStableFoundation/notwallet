@@ -90,7 +90,6 @@ jobs:
           echo XLP_BASE_URL_LOCAL=${{ secrets.XLP_BASE_URL_LOCAL }} >> .env
           echo XLP_API_KEY=${{ secrets.XLP_API_KEY }} >> .env
           echo DEPLOY_KEY=${{ secrets.DEPLOY_KEY }} >> .env
-          echo STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }} >> .env
           echo STRIPE_PUBLISHABLE_KEY=${{ secrets.STRIPE_PUBLISHABLE_KEY }} >> .env
 
       - name: Build App

@@ -16,9 +16,6 @@ pub enum StripeError {
     #[error("Request error: {0}")]
     RequestError(#[from] reqwest::Error),
 
-    #[error("Invalid API key format")]
-    InvalidApiKey,
-
     #[error("Stripe API error: {0}")]
     ApiError(String),
 }
