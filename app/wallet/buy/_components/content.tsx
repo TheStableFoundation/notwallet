@@ -6,6 +6,7 @@ import Divider from "@mui/material/Divider";
 import List from "@mui/material/List";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { error as logError } from "@tauri-apps/plugin-log";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -16,12 +17,19 @@ import { useSearchParams } from "react-router-dom";
 export default function Content() {
   const [searchParams] = useSearchParams();
   const address = searchParams.get("address");
+  const [openFailed, setOpenFailed] = React.useState(false);
 
   // Providers are chosen on the web, so they can change without an app release.
   // The address goes after "#", which the browser never sends to the server.
   const openWebBuyPage = async () => {
+    setOpenFailed(false);
     await selectionFeedback();
-    await openUrl(`https://app.notwallet.eu/buy-crypto#${address ?? ""}`);
+    try {
+      await openUrl(`https://app.notwallet.eu/buy-crypto#${address ?? ""}`);
+    } catch (error) {
+      logError(`Could not open the buy page: ${error}`);
+      setOpenFailed(true);
+    }
   };
 
   const onRampProviders = [
@@ -139,6 +147,17 @@ export default function Content() {
             renderListItem(item, index === onRampProviders.length - 1),
           )}
         </List>
+        {openFailed && (
+          <Typography
+            role="alert"
+            variant="body2"
+            color="error"
+            sx={{ px: 3, pb: 2 }}
+          >
+            Could not open your browser. Go to app.notwallet.eu/buy-crypto to
+            buy.
+          </Typography>
+        )}
       </Card>
 
       {/* Security Notice */}
