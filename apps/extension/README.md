@@ -19,4 +19,6 @@ pnpm build:chrome    # output in dist_chrome
 pnpm build:firefox   # output in dist_firefox
 ```
 
+Building needs Rust with the `wasm32-unknown-unknown` target and `wasm-pack`.
+
 CI builds both browsers on pull requests that touch this folder. Store uploads are manual.
