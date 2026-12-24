@@ -37,5 +37,18 @@ pm2_app = "notwallet-app"         # systemd user unit name
 port = 3035
 package_manager = "pnpm"
 
-# notwallet.eu (apps/web) joins here once it runs in standalone mode. Until then
-# it deploys through the old `deploy` git remote; see apps/web/README.md.
+# ── notwallet.eu (Astro SSR, marketing only) ─────────────────────────────────
+[[projects]]
+id = 35
+frontend_app_id = "72fedac9-0aa5-43b9-b3c2-877d64f717be"
+deploy_repo_id = 164
+name = "notwallet-web"
+repository = "notwallet"
+description = "NotWallet marketing site."
+source = "apps/web"
+path = "apps/web/notwallet-web"
+runner = 0
+kind = "astro-ssr"
+pm2_app = "notwallet-web"
+port = 3039
+package_manager = "pnpm"

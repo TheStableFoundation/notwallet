@@ -1,0 +1,21 @@
+# systemd user unit for the `git` account on nbg (api.smbcloud.xyz).
+# Install at ~/.config/systemd/user/notwallet-web.service, then:
+#   systemctl --user daemon-reload && systemctl --user enable notwallet-web
+# `smb deploy` restarts it and delivers the console's variables.
+[Unit]
+Description=NotWallet marketing site (notwallet.eu)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/apps/web/notwallet-web
+Environment=HOST=127.0.0.1
+Environment=PORT=3039
+Environment=NODE_ENV=production
+ExecStart=%h/.nvm/versions/node/v24.12.0/bin/node dist/server/entry.mjs
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

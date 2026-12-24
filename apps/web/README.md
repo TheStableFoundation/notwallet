@@ -25,14 +25,8 @@ pnpm dev
 pnpm build
 ```
 
-Deploy: until its smbCloud FrontendApp is registered (see the commented entry in the root
-`.smb/config.toml`), production still runs `run-server.js`. It was deployed by pushing this repo's `main` to the old
-`deploy` remote. From the monorepo that push has to carry only this folder, which `git subtree push`
-does. Not yet tried from here, so check the result on a throwaway branch first:
+The product pages (`/a`, `/t`, `/buy-crypto`) live in `apps/web-app`; `src/middleware.ts`
+redirects the old URLs there.
 
-```sh
-git subtree push --prefix=apps/web deploy main
-```
-
-The `deploy` remote is `git@deploy-notwalletweb:notwalletweb.git`; add it with `git remote add`
-if your clone does not have it.
+Deploy from the repository root: `smb -e production deploy --project notwallet-web`. It runs as
+the `notwallet-web` systemd user unit in `deploy/`.

@@ -67,7 +67,7 @@ notwallet/
 | Sub-project | Runtime | Deploy |
 |---|---|---|
 | app | Tauri | App Store, Play, Microsoft Store, direct download (see the `releases` skill) |
-| `apps/web` | Astro SSR, Node | the old `deploy` git remote until it runs standalone |
+| `apps/web` | Astro SSR, Node | smbCloud (`notwallet-web`, port 3039) |
 | `apps/web-app` | Astro SSR, Node standalone | smbCloud (`notwallet-app`, port 3035) |
 | `apps/extension` | Vite and crxjs | built by CI, uploaded by hand to the browser stores |
 
@@ -84,11 +84,6 @@ Each step is its own PR.
 
 ## 8. Risks, Tradeoffs & Open Questions
 
-- **Open:** `apps/web` is registered as `notwallet-web` but has no `[[projects]]` entry until it
-  runs in standalone mode; the old `git push deploy` remote is its deploy path until then.
-- **Open:** production runs `run-server.js` (Astro middleware mode with Express on `:3020`).
-  The `astro-ssr` runner starts `node dist/server/entry.mjs`, so adopting it means switching the
-  adapter to standalone mode. Not part of the move.
 - **Open:** archive the two old repositories with a pointer here once the move is merged.
 - **Tradeoff:** sub-workspaces mean three installs instead of one, in exchange for no version
   clashes between Tailwind 3, Tailwind 4 and Astro.
