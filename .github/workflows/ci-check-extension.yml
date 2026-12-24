@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chrome, firefox]
+        browser: [chrome, firefox, safari]
     defaults:
       run:
         working-directory: apps/extension
@@ -80,3 +80,45 @@ jobs:
           name: notwallet-extension-${{ matrix.browser }}
           path: apps/extension/dist_${{ matrix.browser }}
           retention-days: 7
+
+  safari-app:
+    name: build (Safari app)
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: apps/extension/.nvmrc
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates
+
+      - uses: taiki-e/install-action@wasm-pack
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Unsigned. Also checks that the app holds every file of the build: the
+      # Xcode project names them one by one.
+      - name: Build the app
+        run: |
+          pnpm build:safari
+          xcodebuild -project "safari/NotWallet for Safari/NotWallet for Safari.xcodeproj" \
+            -scheme "NotWallet for Safari" -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build
+          diff -r dist_safari "$RUNNER_TEMP/dd/Build/Products/Release/NotWallet for Safari.app/Contents/PlugIns/NotWallet for Safari Extension.appex/Contents/Resources"

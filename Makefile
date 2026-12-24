@@ -47,6 +47,7 @@
 .PHONY: dev build ts \
         asmacos asmacos-build asmacos-sign asmacos-upload \
         asios asios-clean asios-init asios-icons asios-override asios-build asios-fixplist asios-upload \
+        safari-build safari-archive safari-upload \
         psmobile psmobile-clean psmobile-init psmobile-icons psmobile-override psmobile-keystore psmobile-build psmobile-open \
         release-macos release-linux release-windows release-windows-msstore \
         screenshots fmt lint check clean
@@ -64,6 +65,18 @@ asmacos-sign:
 
 asmacos-upload:
 	./scripts/build-appstore.sh upload
+
+# ── Safari extension (devnet beta, TestFlight) ─────────────────────────────
+
+safari-build:
+	./scripts/build-safari.sh build
+
+safari-archive:
+	./scripts/build-safari.sh archive
+
+# Puts a build in App Store Connect. Never part of another target.
+safari-upload:
+	./scripts/build-safari.sh upload
 
 # ── iOS App Store ──────────────────────────────────────────────────────────
 

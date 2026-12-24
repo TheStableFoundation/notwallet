@@ -11,6 +11,7 @@ import type { PreparedSite, SiteAction, Status } from "../../../packages/browser
 import { ErrorText, message, Password, useAction } from "../../../packages/browser-wallet/src/ui/App";
 import "../../../packages/browser-wallet/src/ui/wallet.css";
 import "./wallet.css";
+import { ServerAccess } from "./server-access";
 import type { ApprovalDetails, SiteReply } from "./sites";
 import { send } from "./ui";
 
@@ -163,4 +164,8 @@ function Approve() {
   );
 }
 
-createRoot(document.getElementById("wallet")!).render(<Approve />);
+createRoot(document.getElementById("wallet")!).render(
+  <ServerAccess>
+    <Approve />
+  </ServerAccess>,
+);

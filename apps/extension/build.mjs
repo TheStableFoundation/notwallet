@@ -1,4 +1,4 @@
-// `node build.mjs chrome|firefox` writes dist_<browser>.
+// `node build.mjs chrome|firefox|safari` writes dist_<browser>.
 //
 // NOTWALLET_RPC points a test build at another RPC endpoint, such as a local
 // validator. Never set it for a build that will be published.
@@ -12,7 +12,7 @@ import { thirdPartyNotices } from "./notices.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const browser = process.argv[2];
-if (!["chrome", "firefox"].includes(browser)) throw new Error("usage: node build.mjs chrome|firefox");
+if (!["chrome", "firefox", "safari"].includes(browser)) throw new Error("usage: node build.mjs chrome|firefox|safari");
 
 const DEFAULT_RPC = "https://app.notwallet.eu/api/rpc";
 const rpc = process.env.NOTWALLET_RPC || DEFAULT_RPC;
@@ -82,6 +82,10 @@ manifest.version = JSON.parse(readFileSync(resolve(here, "package.json"), "utf8"
 if (browser === "chrome") {
   manifest.background = { service_worker: "background.js", type: "module" };
   manifest.minimum_chrome_version = "116";
+} else if (browser === "safari") {
+  manifest.background = { scripts: ["background.js"], type: "module" };
+  // 18: the first Safari that runs content scripts in the page's own world.
+  manifest.browser_specific_settings = { safari: { strict_min_version: "18.0" } };
 } else {
   manifest.background = { scripts: ["background.js"], type: "module" };
   // 128: host permissions are granted at install and MAIN world scripts work.

@@ -140,6 +140,16 @@ does this. `prepare_swap` rejects a transaction unless all of these hold, and sa
 
 The web app using the extension builds the transfer itself and keeps no vault for it.
 
+### Safari
+
+The same extension, inside a Mac app (`apps/extension/safari`), for Safari 18 and macOS 14 or
+later. Devnet only, so it is distributed through TestFlight and not the App Store. Not built for
+iPhone or iPad: Safari there cannot open the approval window.
+
+Safari lets the user withhold a host permission. The wallet and approval pages check for
+`app.notwallet.eu` and show only a request for it until it is granted, because the server sends no
+CORS headers. The app itself has no network entitlement.
+
 ### Origin and server
 
 The wallet pages send
@@ -260,6 +270,7 @@ The extension store uploads are done by hand by the owner.
 | I7 | Nothing reaches mainnet before the gate. | `apps/web-app/src/lib/rpc-proxy.test.ts` | `getGenesisHash` is refused by the route and the upstream constant is devnet |
 | I8 | RPC and Jupiter fixtures have the shape the real services return. | none yet (open item 6) | Fixtures are recorded from live responses, with the date in the file |
 | I9 | A site gets a signature only after approval, and only for a fully described transaction. | `crates/wallet-tx/tests/describe.rs` for the description; the approval flow is open item 8 | On devnet, a memo transaction from a test page cannot be approved |
+| I10 | Without access to the server, no wallet screen is shown, only the request for it. | none yet (open item 8) | In Safari, deny access, open the wallet, then allow it |
 
 ### Debugging "my wallet will not unlock"
 

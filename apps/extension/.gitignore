@@ -1,5 +1,6 @@
 /node_modules
 /dist_chrome
 /dist_firefox
+/dist_safari
 /*.zip
 .DS_Store
