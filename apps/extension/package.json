@@ -1,6 +1,6 @@
 {
   "name": "notwallet-crypto-extension",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A self-custody Solana wallet in your browser.",
   "license": "MIT",
   "repository": {
@@ -13,6 +13,7 @@
     "build": "pnpm build:chrome",
     "build:chrome": "pnpm build:wallet && pnpm check && node build.mjs chrome",
     "build:firefox": "pnpm build:wallet && pnpm check && node build.mjs firefox",
+    "package:chrome": "pnpm build:chrome && node package.mjs",
     "check": "tsc --noEmit"
   },
   "dependencies": {

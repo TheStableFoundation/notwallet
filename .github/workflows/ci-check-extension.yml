@@ -61,6 +61,19 @@ jobs:
       - name: Build
         run: pnpm build:${{ matrix.browser }}
 
+      # The file to upload to the Chrome Web Store.
+      - name: Package
+        if: matrix.browser == 'chrome'
+        run: node package.mjs
+
+      - name: Upload store package
+        if: matrix.browser == 'chrome'
+        uses: actions/upload-artifact@v4
+        with:
+          name: notwallet-chrome-store-package
+          path: apps/extension/notwallet-chrome-*.zip
+          retention-days: 7
+
       - name: Upload extension
         uses: actions/upload-artifact@v4
         with:

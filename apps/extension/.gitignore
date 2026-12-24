@@ -1,4 +1,5 @@
 /node_modules
 /dist_chrome
 /dist_firefox
+/*.zip
 .DS_Store

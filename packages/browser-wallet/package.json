@@ -1,6 +1,7 @@
 {
   "name": "@notwallet/browser-wallet",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build:wasm": "cd ../../crates && wasm-pack build wallet-wasm --target web --release --out-dir ../../packages/browser-wallet/wasm",
