@@ -13,7 +13,7 @@ export function ServerAccess({ children }: { children: ReactNode }) {
   const [granted, setGranted] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const check = () => browser.permissions.contains(server).then(setGranted, () => setGranted(true));
+    const check = () => browser.permissions.contains(server).then(setGranted, () => setGranted(false));
     check();
     // The user can also grant it in the browser's own settings.
     browser.permissions.onAdded?.addListener(check);
