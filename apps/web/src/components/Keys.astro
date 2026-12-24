@@ -1,0 +1,33 @@
+---
+const facts = [
+    ["Made on your device", "Your recovery phrase and keys are generated and stored on your own device. We can't recover them, so write the phrase down."],
+    ["Send, receive and swap", "SOL and SPL tokens. On a phone you can scan an address as a QR code."],
+    ["What it costs", "A transfer carries a 0.25% fee to The Stable Foundation, plus Solana's network fee."],
+    ["In your language", "English, Swedish, Indonesian, Filipino and Arabic."],
+];
+---
+
+<section id="keys" class="bg-deep text-white">
+    <div class="wrap grid gap-14 py-20 sm:py-28 lg:grid-cols-12">
+        <div class="lg:col-span-6">
+            <h2 class="headline">Your keys stay with you.</h2>
+            <dl class="mt-10">
+                {
+                    facts.map(([term, detail]) => (
+                        <div class="border-t border-white/30 py-5">
+                            <dt class="text-xl font-bold">{term}</dt>
+                            <dd class="mt-1 max-w-lg text-lg text-white/80">{detail}</dd>
+                        </div>
+                    ))
+                }
+            </dl>
+        </div>
+        <figure class="lg:col-span-6">
+            <div class="grid grid-cols-2 items-start gap-4 sm:gap-6">
+                <img src="/screens/wallet-keys.png" width="390" height="800" loading="lazy" class="rounded-3xl" alt="Wallet screen with a total balance and a list of tokens" />
+                <img src="/screens/wallet-receive.png" width="390" height="800" loading="lazy" class="mt-12 rounded-3xl" alt="Receive screen with a QR code and a copy address button" />
+            </div>
+            <figcaption class="mt-4 text-sm text-white/70">App screens with sample balances.</figcaption>
+        </figure>
+    </div>
+</section>

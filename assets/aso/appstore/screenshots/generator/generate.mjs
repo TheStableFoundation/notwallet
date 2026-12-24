@@ -26,6 +26,7 @@
 // Run from the repo root:
 //   node assets/aso/appstore/screenshots/generator/generate.mjs
 //   node assets/aso/appstore/screenshots/generator/generate.mjs --device mac
+//   node assets/aso/appstore/screenshots/generator/generate.mjs --bare   # apps/web/public/screens
 //
 // Output: assets/aso/appstore/screenshots/<dir>/[<locale>/]NN-slug.png
 
@@ -618,7 +619,35 @@ const argv = process.argv.slice(2);
 const only = argv.includes("--device") ? argv[argv.indexOf("--device") + 1] : null;
 const onlyLocale = argv.includes("--locale") ? argv[argv.indexOf("--locale") + 1] : null;
 
-const browser = await chromium.launch();
+// --bare writes the app screens alone, without the store frame, for notwallet.eu.
+async function renderWebScreens(browser) {
+  const d = { w: 390, h: 800, screenW: 390, screenH: 800, zoom: 1, captionPx: 0, grid: 1, kind: "portrait" };
+  const outDir = path.join(REPO, "apps/web/public/screens");
+  mkdirSync(outDir, { recursive: true });
+  const page = await browser.newPage({ viewport: { width: d.w, height: d.h }, deviceScaleFactor: 2 });
+  const L = LOCALES.en;
+  for (const slug of ["wallet-keys", "wallet-receive"]) {
+    const shot = SHOTS.find((s) => s.slug === slug);
+    const tmp = path.join(outDir, `.${slug}.html`);
+    writeFileSync(tmp, `<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="${APP_CSS}"><link rel="stylesheet" href="${GEN_CSS}">
+<style>${frameCss(d)} body { background: none; } .app-shell { border-radius: 0; }</style></head>
+<body><div class="app-shell">${topBar(L.appName)}<div class="app-main">${shot.screen(L)}</div>${bottomNav(shot.nav, L.nav)}</div></body></html>`);
+    await page.goto(`file://${tmp}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: path.join(outDir, `${slug}.png`) });
+    rmSync(tmp);
+    console.log(`✓ screens/${slug}.png`);
+  }
+  await page.close();
+}
+
+const browser = await chromium.launch(process.env.CHROMIUM_CHANNEL ? { channel: process.env.CHROMIUM_CHANNEL } : {});
+if (argv.includes("--bare")) {
+  await renderWebScreens(browser);
+  await browser.close();
+  process.exit(0);
+}
 try {
   const devices = only ? DEVICES.filter((d) => d.dir === only) : DEVICES;
   if (!devices.length) {
