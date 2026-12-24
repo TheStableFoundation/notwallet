@@ -1,0 +1,8 @@
+body {
+  margin: 0;
+  width: 360px;
+}
+
+.nw {
+  min-height: 600px !important;
+}

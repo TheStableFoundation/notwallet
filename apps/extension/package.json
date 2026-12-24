@@ -1,12 +1,13 @@
 {
   "name": "notwallet-crypto-extension",
   "version": "1.0.0",
-  "description": "Not just a crypto wallet: remittance, payment, DAO, DeFi. You name it.",
+  "description": "A self-custody Solana wallet in your browser.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/TheStableFoundation/notwallet-extension"
+    "url": "https://github.com/TheStableFoundation/notwallet"
   },
+  "type": "module",
   "scripts": {
     "build:wallet": "pnpm --dir ../../packages/browser-wallet install --frozen-lockfile && pnpm --dir ../../packages/browser-wallet build:wasm",
     "build": "pnpm build:chrome",
@@ -14,8 +15,8 @@
     "build:firefox": "pnpm build:wallet && pnpm check && node build.mjs firefox",
     "check": "tsc --noEmit"
   },
-  "type": "module",
   "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "webextension-polyfill": "^0.12.0"

@@ -1,16 +1,11 @@
-# NotWallet Crypto
+# NotWallet browser extension
 
-Not just a crypto wallet: remittance, payment, DAO, DeFi. You name it.
+The same wallet as app.notwallet.eu: the Rust in `crates/wallet-*` compiled to WebAssembly and the
+screens in `packages/browser-wallet`. Devnet only. Its vault is separate from the web app's; the
+same recovery phrase restores either one.
 
-## Credit
-
-https://github.com/JohnBra/vite-web-extension.git
-
-## Monorepo
-
-This extension lives in the `notwallet` monorepo at `apps/extension`. It has its own
-`pnpm-workspace.yaml` (pnpm only; the old `yarn.lock` is gone), so install and build from this
-folder, not the repo root:
+The background worker owns the unlocked wallet. It reaches the network only through
+`app.notwallet.eu/api/rpc`.
 
 ```sh
 cd apps/extension
@@ -19,6 +14,9 @@ pnpm build:chrome    # output in dist_chrome
 pnpm build:firefox   # output in dist_firefox
 ```
 
-Building needs Rust with the `wasm32-unknown-unknown` target and `wasm-pack`.
+Building needs Rust with the `wasm32-unknown-unknown` target and `wasm-pack`. Load `dist_chrome`
+with "Load unpacked" in `chrome://extensions`, or `dist_firefox/manifest.json` with "Load Temporary
+Add-on" in `about:debugging`.
 
-CI builds both browsers on pull requests that touch this folder. Store uploads are manual.
+Set `NOTWALLET_RPC=http://127.0.0.1:8899` to test against a local validator. Never publish such a
+build. Store uploads are manual.

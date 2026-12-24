@@ -24,6 +24,8 @@ await build({
   publicDir: resolve(here, "public"),
   define: { __RPC_URL__: JSON.stringify(rpc) },
   plugins: [react()],
+  // The screens live in packages/browser-wallet; one copy of React.
+  resolve: { dedupe: ["react", "react-dom"] },
   build: {
     outDir,
     emptyOutDir: true,
@@ -31,6 +33,8 @@ await build({
     modulePreload: false,
     rollupOptions: {
       input: {
+        popup: resolve(here, "src/popup.html"),
+        wallet: resolve(here, "src/wallet.html"),
         background: resolve(here, "src/background.ts"),
       },
       output: {
