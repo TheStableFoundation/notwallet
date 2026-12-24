@@ -26,7 +26,7 @@ The wallet locks itself after 15 minutes without use. When a site asks you to si
 
 Fee: NotWallet takes 0.25% of transfers you make in the wallet. It is shown before you send.
 
-NotWallet Crypto is owned by Seto Elkahfi and distributed by Splitfire AB.
+NotWallet Crypto is distributed by Splitfire AB.
 Source code: https://github.com/TheStableFoundation/notwallet
 ```
 
