@@ -15,7 +15,6 @@ folder, not the repo root:
 ```sh
 cd apps/extension
 pnpm install
-pnpm dev:chrome      # or dev:firefox
 pnpm build:chrome    # output in dist_chrome
 pnpm build:firefox   # output in dist_firefox
 ```
