@@ -6,10 +6,10 @@ import { SOLANA_ADDRESS } from "../lib/solana";
 const available = Boolean(STRIPE_PUBLISHABLE_KEY && STRIPE_SECRET_KEY);
 ---
 
-<Layout title="Buy crypto - NotWallet" description="Buy SOL, USDC or USDT to your Solana wallet through Stripe.">
+<Layout title="Buy crypto - NotWallet" description="Buy SOL to your Solana wallet through Stripe.">
     <h1 class="page-title">Buy crypto</h1>
     <p class="mt-6 max-w-2xl text-lg">
-        Stripe handles the payment and sends the crypto to the Solana wallet you enter.
+        Stripe handles the payment and sends SOL to the Solana wallet you enter.
     </p>
 
     {
@@ -26,12 +26,6 @@ const available = Boolean(STRIPE_PUBLISHABLE_KEY && STRIPE_SECRET_KEY);
                         pattern={SOLANA_ADDRESS.source.slice(1, -1)}
                         title="A Solana address: 32 to 44 base58 characters"
                     />
-                    <label for="destination-currency" class="mt-6 block font-semibold">Currency</label>
-                    <select id="destination-currency" class="field mt-2">
-                        <option value="sol">Solana (SOL)</option>
-                        <option value="usdc">USD Coin (USDC)</option>
-                        <option value="usdt">Tether (USDT)</option>
-                    </select>
                     <button class="button mt-6 w-full">Continue to Stripe</button>
                     <p id="buy-error" role="alert" class="mt-3 text-red-700" />
                 </form>
@@ -79,7 +73,6 @@ const available = Boolean(STRIPE_PUBLISHABLE_KEY && STRIPE_SECRET_KEY);
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     wallet_address: form.querySelector<HTMLInputElement>("#wallet-address")!.value,
-                    destination_currency: form.querySelector<HTMLSelectElement>("#destination-currency")!.value,
                 }),
             });
             const result = await response.json();
