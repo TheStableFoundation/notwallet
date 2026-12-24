@@ -1,0 +1,277 @@
+# Spec: Browser wallet
+
+| Field        | Value |
+| ------------ | ----- |
+| Status       | Planned |
+| Owner        | Seto Elkahfi |
+| Created      | 2026-12-23 |
+| Last updated | 2026-12-23 |
+| Services     | `crates/wallet-keys`, `crates/wallet-tx`, `crates/wallet-wasm`, `packages/browser-wallet`, `apps/web-app`, `apps/extension` |
+
+## 1. Summary
+
+app.notwallet.eu and the browser extension become one non-custodial Solana wallet in two shells.
+Keys, the vault and transaction checks are Rust compiled to WebAssembly. The screens and the
+message protocol are one TypeScript package. The server relays RPC and swap requests and never
+sees a key. It starts on devnet.
+
+How to read this spec: §5 and §6 are the contract. §10 lists the invariants that must hold in
+production, each with the test and the production check that verify them. §8 holds risks and open
+items, each with what closes it. Nothing here is built yet, so planned paths are marked.
+
+## 2. Problem & Motivation
+
+The only wallet is the Tauri app. Its commands hand the private key to the frontend
+(`SolanaWallet.privkey`) and it stores recovery phrases and keys unencrypted in `.notwallet.dat`.
+Neither is acceptable on a web origin. The extension is a shell: placeholder seed words, no
+storage, a background script that only logs, a box drawn on every page and a replaced new tab.
+
+## 3. Goals
+
+- Create, import, unlock, send, receive, swap and buy in Chrome and Firefox, on the web and in the
+  extension.
+- One Rust implementation of derivation and signing, shared with the native app.
+- A recovery phrase gives the same addresses in the Tauri app, the web app and the extension.
+- The user sees recipient, amount and fees before anything is signed.
+
+## 4. Non-Goals
+
+- The Amethyst chat, hardware wallets, and sync between devices.
+- Changing how the Tauri app stores keys (open item 1).
+- Mainnet, until the gate in §5 is met.
+- Protecting an unlocked wallet from malware on the device or a malicious browser extension.
+
+## 5. Requirements
+
+### Threat model
+
+| Threat | Answer |
+|--------|--------|
+| Stolen browser profile or storage dump | Only the encrypted vault is stored. Strength then rests on the password and Argon2id. |
+| Script injected into the wallet origin | Strict CSP, no third-party scripts, keys held only in the worker. Injected script could still ask a running worker to act while unlocked (open item 3). |
+| Compromised server or RPC provider | It never receives keys. Rust builds or checks every transaction, so a false response can cause failure or a wrong balance display, not a different recipient. |
+| Malicious or altered swap transaction | Rejected by the swap checks below. |
+| Site asking the extension to sign | Per-origin approval, and a confirmation for every signature. |
+| Compromised build or deploy of the web app | Not defended. The extension does not load code from the server. |
+
+### Keys and vault (locked)
+
+| Item | Value |
+|------|-------|
+| Phrase | BIP-39, `DEFAULT_WORDS` = 12. Import accepts 12 to 24 words. Empty BIP-39 passphrase. |
+| Derivation | `m/44'/501'/{account}'/0'`, matching `derive_keypair_default` |
+| KDF | Argon2id, `KDF_MEMORY_KIB` = 65536, `KDF_ITERATIONS` = 3, `KDF_PARALLELISM` = 1, 16-byte random salt |
+| Cipher | XChaCha20-Poly1305, 32-byte key, 24-byte random nonce, new on every write |
+| Envelope | `{ v: 1, kdf: { m, t, p, salt }, nonce, ciphertext }`, binary fields base64 |
+| Associated data | `"notwallet-vault"`, `v` as one byte, `m`, `t`, `p` as u32 little-endian, then the salt |
+| Accepted on read | `v` = 1, `m` from 19456 to 1048576, `t` from 2 to 10, `p` = 1. Anything else is an error. |
+| Plaintext | Seeds (id, phrase, created or imported, time) and accounts (id, seed id, index, name). No derived private keys. |
+| Password | At least `MIN_PASSWORD_LENGTH` = 10 characters |
+| Auto-lock | `AUTO_LOCK_MINUTES` = 15 without a user command, and on browser restart |
+| Storage | IndexedDB on the web, `chrome.storage.local` in the extension. Never `localStorage`. |
+
+Web and extension vaults are separate and never synced. The same recovery phrase restores either.
+
+### Message protocol
+
+The UI talks only to the worker: `{ v: 1, id, command, args }` answered by
+`{ id, ok: true, result }` or `{ id, ok: false, error: { code, message } }`. Unknown commands and
+versions are rejected. No result carries a private key, and only `reveal_recovery_phrase` carries a
+phrase.
+
+| Command | Unlocked | Notes |
+|---------|----------|-------|
+| `get_status` | no | `empty`, `locked` or `unlocked`, and the network |
+| `onboarding_create_wallet` | no | Takes the password. Returns the phrase once, for confirmation. |
+| `import_solana_wallet` | no | Takes phrase and password. A phrase already in the vault is refused. |
+| `unlock`, `lock` | no | Failed unlocks do not say why |
+| `reveal_recovery_phrase` | yes | Requires the password again |
+| `get_all_keypairs`, `derive_next_keypair`, `set_active_keypair`, `update_username` | yes | Public data only |
+| `prepare_transfer`, `prepare_swap` | yes | Returns a summary and a `pending_id` |
+| `confirm_transaction` | yes | Signs and sends exactly the pending message. A `pending_id` works once, for `PENDING_TTL_SECONDS` = 60. |
+| `get_swap_quote` | yes | |
+| `sign_message` | yes | Shows the message first. Refuses bytes that parse as a transaction message. |
+| `destroy_all_wallets` | no | Requires typed confirmation in the UI |
+
+The Tauri names are kept where the meaning is the same. `send_token` and `send_swap_transaction`
+are not: they sign in one step, and here signing needs a prepared and confirmed transaction.
+
+### Transfers
+
+| Rule | Value |
+|------|-------|
+| Amounts | Integers in the smallest unit (`u64`). No floating point. |
+| Fee | `FEE_BPS` = 25, rounded down, taken out of the amount, to `THE_STABLE_FOUNDATION_TREASURY_WALLET_FEE`. No fee instruction when it rounds to 0. |
+| Token accounts | Associated token accounts, created idempotently for recipient and treasury, paid by the sender |
+| Summary | Amount, recipient, amount received, fee, network fee, account rent |
+
+The native `create_token_account` creates a random, non-associated account. `wallet-tx` must not
+copy that.
+
+### Swaps
+
+Jupiter transactions are untrusted input. Today's app adds no NotWallet fee to swaps, and neither
+does this. `prepare_swap` rejects a transaction unless all of these hold, and says which failed:
+
+1. The fee payer is the active account and it is the only required signer.
+2. Every program is System, Token, Token-2022, Associated Token Account, Compute Budget or the
+   Jupiter aggregator. Address lookup tables are resolved before the check.
+3. A System transfer or token account close only moves funds between the user's own accounts
+   (wrapping and unwrapping SOL).
+4. No token `Approve` or `SetAuthority` instruction.
+5. A simulation shows the input balance falling by no more than the quoted amount and the output
+   rising by at least the quoted minimum.
+
+### Origin and server
+
+The wallet pages send
+`default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
+and load no analytics or third-party script. Buy Crypto opens Stripe's hosted page (open item 4).
+
+| Route on app.notwallet.eu | Rule |
+|---------------------------|------|
+| `/api/rpc` | Only `getBalance`, `getAccountInfo`, `getMultipleAccounts`, `getTokenAccountsByOwner`, `getLatestBlockhash`, `getFeeForMessage`, `getMinimumBalanceForRentExemption`, `simulateTransaction`, `sendTransaction`, `getSignatureStatuses`. 120 requests a minute per address. |
+| `/api/swap/quote`, `/api/swap/build` | Relays to Jupiter |
+| `/api/balances`, `/api/assets` | API keys stay on the server |
+
+Wallet addresses, signatures and request bodies are not logged.
+
+### Mainnet gate (locked)
+
+Web and extension run on devnet. Mainnet needs all of: a review of the vault and signing code by
+someone other than its author, an RPC provider configured on the server, and the owner's go-ahead.
+Until then the server has no mainnet upstream and the builds offer no mainnet switch.
+
+## 6. Design / Proposed Solution
+
+```
+ crates/wallet-keys   seed, derivation, vault          pure Rust, no network
+ crates/wallet-tx     build and check transactions     pure Rust, no network
+ crates/wallet-wasm   wasm-bindgen layer
+          |
+ packages/browser-wallet   client, storage adapters, React screens
+          |                               |
+ apps/web-app                      apps/extension
+ dedicated Web Worker              background worker
+          \______ app.notwallet.eu/api ______/
+```
+
+The worker does the fetching and hands account data to Rust. Rust builds the message, keeps it
+under `pending_id`, and signs those bytes on confirmation. `wallet-core` re-exports `wallet-keys`,
+so native and browser derivation are one function.
+
+The web app's decrypted vault lives in worker memory and goes with the tab. Browsers stop idle
+extension workers, so the extension keeps the derived vault key in `storage.session` (memory only)
+until auto-lock.
+
+The extension requests `storage` and the `app.notwallet.eu` host permission. The new tab override,
+devtools panel and injected box go. From phase 6 a Wallet Standard provider asks for approval per
+origin, and the web app can use the extension as its signer.
+
+## 7. Implementation Plan
+
+1. **`wallet-keys`** (`crates`). Move derivation and phrase creation, add the vault.
+   Done when: `wallet-core` re-exports it and vector, wrong-password and tamper tests pass.
+2. **`wallet-tx`** (`crates`). Transfers and swap checks.
+   Done when: SOL instructions match the native output for the same input, and each swap rule has a
+   rejected fixture.
+3. **`wallet-wasm` and `packages/browser-wallet`.** Protocol and worker.
+   Done when: CI builds the WASM and runs its tests in Chrome and Firefox.
+4. **Server routes, then wallet screens** (`apps/web-app`), from 360 px wide.
+   Done when: a devnet create, send, reload, unlock and restore works on the live site.
+5. **Extension** (`apps/extension`).
+   Done when: it loads unpacked in both browsers and survives a worker restart.
+6. **Connect to sites** (`apps/extension`, `apps/web-app`).
+   Done when: app.notwallet.eu signs through the extension after approval.
+
+## 8. Risks, Tradeoffs & Open Questions
+
+A web wallet trusts its server to ship honest code on every load. The extension does not, which is
+why the web app offers it as a signer. A hosted custodial wallet was not considered. A passkey
+instead of a password is left for later because the vault must restore across browsers.
+
+### Open items
+
+1. **The native app stores phrases and keys unencrypted.** The password is only a screen lock. The
+   vault in `wallet-keys` can replace it.
+   Done when: `.notwallet.dat` holds no plaintext phrase or key after migration, in a test.
+2. **The native app logs part of a new private key.** `command_onboarding_create_wallet.rs` writes
+   the first 8 characters at debug level. Remove the line.
+   Done when: no log statement in `src-tauri` or `crates` formats a key or phrase.
+3. **Script running in the wallet origin can drive an unlocked worker.** It cannot read keys, but
+   it could prepare and confirm a transfer. Asking for the password above a value threshold, or
+   using the extension, would narrow this.
+   Done when: a decision is recorded in §5.
+4. **Stripe's hosted onramp page is unconfirmed for this account.**
+   Done when: a devnet or test-mode purchase opens from app.notwallet.eu, or §5 changes.
+5. **The Argon2id cost is not measured in WASM on a low-end phone.** 64 MiB and 3 passes are a
+   proposal with no baseline.
+   Done when: unlock time on a real low-end phone is recorded here and is under 3 seconds.
+6. **The swap program list is not checked against real Jupiter output.** Routes may use programs
+   the list rejects.
+   Done when: recorded mainnet transactions for SOL, USDC and BACH pairs pass, as fixtures.
+7. **No mainnet RPC provider or reviewer is chosen.** The public mainnet RPC answers 403 to web
+   origins.
+   Done when: both are named in §5.
+
+## 9. Dependencies & Sequencing
+
+`apps/web-app` is live on app.notwallet.eu (see the monorepo structure spec). Phases run in order.
+The extension store uploads are done by hand by the owner.
+
+## 10. Validation & Success Criteria
+
+### Invariants
+
+| # | Invariant | Verified by | Production check |
+|---|-----------|-------------|------------------|
+| I1 | No private key crosses the worker boundary, and a phrase only does after the password. | (planned) `packages/browser-wallet/src/protocol.test.ts` | Search storage, messages, console and network traffic of a devnet session for the test phrase and key: no hits outside the reveal screen |
+| I2 | Only the encrypted envelope is persisted. | (planned) `packages/browser-wallet/src/storage.test.ts` | Dump IndexedDB and `chrome.storage.local` after onboarding: envelope fields only |
+| I3 | A wrong password or an altered envelope yields no plaintext. | (planned) `crates/wallet-keys/tests/vault.rs` | none needed |
+| I4 | One phrase gives one set of addresses everywhere. | (planned) `crates/wallet-keys/tests/vectors.rs` | Restore a devnet phrase in the Tauri app, web and extension and compare the first 3 addresses |
+| I5 | The bytes signed are the bytes summarised, once. | (planned) `crates/wallet-wasm/tests/signing.rs` | One devnet transfer decoded on-chain matches its summary |
+| I6 | A swap breaking any swap rule is never signed. | (planned) `crates/wallet-tx/tests/swap.rs` | Recorded real transactions, not hand-built ones, pass the same checks |
+| I7 | Nothing reaches mainnet before the gate. | (planned) `apps/web-app/src/pages/api/rpc.test.ts` | `getGenesisHash` is refused by the route and the server has no mainnet URL configured |
+| I8 | RPC and Jupiter fixtures have the shape the real services return. | none yet (open item 6) | Fixtures are recorded from live responses, with the date in the file |
+
+### Debugging "my wallet will not unlock"
+
+1. **Check which wallet.** Web and extension vaults are separate. `get_status` returning `empty`
+   means this shell never had a vault: restore from the phrase.
+2. **Check the envelope exists** in IndexedDB or `chrome.storage.local`. Missing means the browser
+   cleared site data, and only the phrase restores it.
+3. **Read `v` and `kdf`.** Values outside §5 are rejected on purpose.
+4. Otherwise the password is wrong. It cannot be recovered.
+
+### Acceptance
+
+- Every phase's condition holds and I1 to I8 pass on devnet.
+
+## 11. References
+
+- [Monorepo structure](../monorepo-structure/spec.md)
+
+### Code
+
+- `crates/wallet-core/src/create_seed_phrase.rs`
+- `crates/wallet-core/src/derive_keypair.rs`
+- `crates/wallet-kit/src/transactions.rs`
+- `crates/wallet-kit/src/fee.rs`
+- `crates/wallet-kit/src/swap.rs`
+- `src-tauri/src/wallet/command_onboarding_create_wallet.rs`
+- `apps/extension/manifest.json`
+- (planned) `crates/wallet-keys`
+- (planned) `crates/wallet-tx`
+- (planned) `crates/wallet-wasm`
+- (planned) `packages/browser-wallet`
+- (planned) `apps/web-app/src/pages/api/rpc.ts`
+
+### Tests
+
+- (planned) `crates/wallet-keys/tests/vault.rs`
+- (planned) `crates/wallet-keys/tests/vectors.rs`
+- (planned) `crates/wallet-tx/tests/swap.rs`
+- (planned) `crates/wallet-wasm/tests/signing.rs`
+- (planned) `packages/browser-wallet/src/protocol.test.ts`
+- (planned) `packages/browser-wallet/src/storage.test.ts`
+- (planned) `apps/web-app/src/pages/api/rpc.test.ts`
