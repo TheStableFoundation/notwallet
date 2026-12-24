@@ -167,7 +167,8 @@ The web app's decrypted vault lives in worker memory and goes with the tab. Brow
 extension workers, so the extension keeps the derived vault key in `storage.session` (memory only)
 until auto-lock.
 
-The extension requests `storage` and the `app.notwallet.eu` host permission. The new tab override,
+The extension requests `storage`, `alarms` (for auto-lock) and the `app.notwallet.eu` host
+permission. The new tab override,
 devtools panel and injected box go. From phase 6 a Wallet Standard provider asks for approval per
 origin, and the web app can use the extension as its signer.
 

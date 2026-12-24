@@ -8,9 +8,10 @@
     "url": "https://github.com/TheStableFoundation/notwallet-extension"
   },
   "scripts": {
+    "build:wallet": "pnpm --dir ../../packages/browser-wallet install --frozen-lockfile && pnpm --dir ../../packages/browser-wallet build:wasm",
     "build": "pnpm build:chrome",
-    "build:chrome": "pnpm check && node build.mjs chrome",
-    "build:firefox": "pnpm check && node build.mjs firefox",
+    "build:chrome": "pnpm build:wallet && pnpm check && node build.mjs chrome",
+    "build:firefox": "pnpm build:wallet && pnpm check && node build.mjs firefox",
     "check": "tsc --noEmit"
   },
   "type": "module",
