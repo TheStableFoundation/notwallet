@@ -1,0 +1,24 @@
+[package]
+name = "smbcloud-wallet-tx"
+version = "1.0.9"
+edition = "2021"
+description = "Builds and checks Solana transactions for NotWallet Crypto, without networking."
+authors = ["TSF Team <dev@thestablefoundation.org>"]
+license = "MIT"
+homepage = "https://github.com/TheStableFoundation/notwallet/tree/development/crates/wallet-tx"
+repository = "https://github.com/TheStableFoundation/notwallet/"
+keywords = ["solana", "wallet", "crypto"]
+
+[dependencies]
+base64 = "0.22"
+bincode = "1"
+serde = { version = "1.0", features = ["derive"] }
+solana-address = { version = "2", features = ["curve25519", "decode"] }
+solana-hash = { version = "4", features = ["decode"] }
+solana-instruction = "3"
+solana-keypair = "3"
+solana-message = { version = "3", features = ["bincode", "serde"] }
+solana-signer = "3"
+solana-system-interface = { version = "3", features = ["bincode"] }
+solana-transaction = { version = "3", features = ["serde"] }
+thiserror = "2"

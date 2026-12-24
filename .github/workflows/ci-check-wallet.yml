@@ -36,4 +36,5 @@ jobs:
         with:
           workspaces: crates
       - run: cargo test -p smbcloud-wallet-keys
+      - run: cargo test -p smbcloud-wallet-tx
       - run: cargo build -p smbcloud-wallet-keys --target wasm32-unknown-unknown
