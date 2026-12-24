@@ -104,14 +104,18 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     return rest;
   }
 
-  async function balances() {
+  async function activeAddress(): Promise<string> {
     const state = call("state");
     const account = state.accounts?.find((a: any) => a.id === state.active);
     if (!account) throw new Refused("locked", "Unlock your wallet first");
+    return account.pubkey;
+  }
+
+  async function balances(address: string) {
     const [balance, ...owned] = await Promise.all([
-      rpc("getBalance", [account.pubkey, { commitment: COMMITMENT }]),
+      rpc("getBalance", [address, { commitment: COMMITMENT }]),
       ...TOKEN_PROGRAMS.map((programId) =>
-        rpc("getTokenAccountsByOwner", [account.pubkey, { programId }, { encoding: "jsonParsed", commitment: COMMITMENT }]),
+        rpc("getTokenAccountsByOwner", [address, { programId }, { encoding: "jsonParsed", commitment: COMMITMENT }]),
       ),
     ]);
     const tokens = owned.flatMap((response, i) =>
@@ -128,7 +132,11 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     return { lamports: String(balance.value), tokens };
   }
 
-  async function prepareTransfer(args: any) {
+  const networkFee = async (message: string) =>
+    String((await rpc("getFeeForMessage", [message, { commitment: COMMITMENT }])).value ?? 5000);
+
+  /** Looks up what a transfer needs and has Rust build it for `from`. */
+  async function transfer(from: string, args: any) {
     const to = text(args, "to").trim();
     const amount = text(args, "amount");
     const mint: string | undefined = args.mint || undefined;
@@ -142,7 +150,7 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
       decimals = info.data.parsed.info.decimals;
     }
 
-    const addresses = call("transfer_accounts", { to, mint, program });
+    const addresses = call("transfer_accounts", { from, to, mint, program });
     const lookup = mint ? [addresses.to, addresses.recipient, addresses.treasury] : [addresses.to];
     const [accounts, blockhash, rent] = await Promise.all([
       rpc("getMultipleAccounts", [lookup, { encoding: "base64", commitment: COMMITMENT }]),
@@ -151,29 +159,56 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     ]);
     const [recipient, recipientToken, treasuryToken] = accounts.value;
 
-    const prepared = call("prepare_transfer", {
-      to,
-      amount,
-      token: mint
-        ? {
-            mint,
-            decimals,
-            program,
-            recipient_has_account: Boolean(recipientToken),
-            treasury_has_account: Boolean(treasuryToken),
-          }
-        : null,
-      recipient_owner: recipient?.owner ?? null,
-      blockhash: blockhash.value.blockhash,
-      token_account_rent: String(rent),
-    });
-    const fee = await rpc("getFeeForMessage", [prepared.message, { commitment: COMMITMENT }]);
+    return {
+      decimals,
+      request: {
+        from,
+        to,
+        amount,
+        token: mint
+          ? {
+              mint,
+              decimals,
+              program,
+              recipient_has_account: Boolean(recipientToken),
+              treasury_has_account: Boolean(treasuryToken),
+            }
+          : null,
+        recipient_owner: recipient?.owner ?? null,
+        blockhash: blockhash.value.blockhash,
+        token_account_rent: String(rent),
+      },
+    };
+  }
+
+  async function prepareTransfer(args: any) {
+    const { request, decimals } = await transfer(await activeAddress(), args);
+    const prepared = call("prepare_transfer", request);
     return {
       pending_id: prepared.pending_id,
       summary: prepared.summary,
-      network_fee: String(fee.value ?? 5000),
+      network_fee: await networkFee(prepared.message),
       decimals,
     };
+  }
+
+  async function buildTransfer(args: any) {
+    const { request, decimals } = await transfer(text(args, "from"), args);
+    const built = call("build_transfer", request);
+    return {
+      transaction: built.transaction,
+      summary: built.summary,
+      network_fee: await networkFee(built.message),
+      decimals,
+    };
+  }
+
+  async function send(transaction: string) {
+    const signature = await rpc("sendTransaction", [
+      transaction,
+      { encoding: "base64", preflightCommitment: COMMITMENT },
+    ]);
+    return { signature };
   }
 
   const commands: Record<Command, (args: any) => Promise<unknown>> = {
@@ -217,15 +252,26 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     derive_next_keypair: (args) => save("derive_next", { id: text(args, "seed_id") }),
     set_active_keypair: (args) => save("set_active", { id: text(args, "id") }),
     update_username: (args) => save("rename", { id: text(args, "id"), name: text(args, "name") }),
-    get_wallet_assets_balance: balances,
+    get_wallet_assets_balance: async () => balances(await activeAddress()),
+    get_assets_for: (args) => balances(text(args, "address")),
     prepare_transfer: prepareTransfer,
+    build_transfer: buildTransfer,
+    async prepare_site_transaction(args) {
+      const prepared = call("prepare_site", {
+        transaction: text(args, "transaction"),
+        account: text(args, "account"),
+      });
+      return {
+        pending_id: prepared.pending_id,
+        description: prepared.description,
+        network_fee: await networkFee(prepared.message),
+      };
+    },
+    async sign_transaction(args) {
+      return call("confirm", { id: text(args, "pending_id") });
+    },
     async confirm_transaction(args) {
-      const { transaction } = call("confirm", { id: text(args, "pending_id") });
-      const signature = await rpc("sendTransaction", [
-        transaction,
-        { encoding: "base64", preflightCommitment: COMMITMENT },
-      ]);
-      return { signature };
+      return send(call("confirm", { id: text(args, "pending_id") }).transaction);
     },
     async sign_message(args) {
       return call("sign_message", { message: text(args, "message") });

@@ -2,15 +2,52 @@
   "manifest_version": 3,
   "name": "NotWallet Crypto",
   "description": "A self-custody Solana wallet. Devnet test network.",
-  "permissions": ["storage", "alarms"],
-  "host_permissions": ["https://app.notwallet.eu/*"],
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://app.notwallet.eu/*"
+  ],
   "action": {
     "default_popup": "popup.html",
-    "default_icon": { "32": "icon-32.png" }
+    "default_icon": {
+      "32": "icon-32.png"
+    }
   },
-  "options_ui": { "page": "wallet.html", "open_in_tab": true },
-  "icons": { "128": "icon-128.png" },
+  "options_ui": {
+    "page": "wallet.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "128": "icon-128.png"
+  },
   "content_security_policy": {
     "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://app.notwallet.eu; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "inpage.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
 }

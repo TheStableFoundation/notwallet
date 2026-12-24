@@ -2,7 +2,7 @@
 
 | Field        | Value |
 | ------------ | ----- |
-| Status       | Planned |
+| Status       | In Progress |
 | Owner        | Seto Elkahfi |
 | Created      | 2026-12-23 |
 | Last updated | 2026-12-23 |
@@ -17,7 +17,8 @@ sees a key. It starts on devnet.
 
 How to read this spec: §5 and §6 are the contract. §10 lists the invariants that must hold in
 production, each with the test and the production check that verify them. §8 holds risks and open
-items, each with what closes it. Nothing here is built yet, so planned paths are marked.
+items, each with what closes it. All six phases are built for devnet. Swaps have checks in Rust
+but no screen.
 
 ## 2. Problem & Motivation
 
@@ -91,6 +92,9 @@ phrase.
 | `prepare_transfer`, `prepare_swap` | yes | Returns a summary and a `pending_id` |
 | `confirm_transaction` | yes | Signs and sends exactly the pending message. A `pending_id` works once, for `PENDING_TTL_SECONDS` = 60. |
 | `get_swap_quote` | yes | |
+| `get_assets_for`, `build_transfer` | no | For a signer held elsewhere: public data and an unsigned transaction |
+| `prepare_site_transaction` | yes | Describes a site's transaction for the active account and returns a `pending_id` |
+| `sign_transaction` | yes | Signs the pending message and returns it without sending |
 | `sign_message` | yes | Shows the message first. Refuses bytes that parse as a transaction message. |
 | `destroy_all_wallets` | no | Requires typed confirmation in the UI |
 
@@ -122,6 +126,19 @@ does this. `prepare_swap` rejects a transaction unless all of these hold, and sa
 4. No token `Approve` or `SetAuthority` instruction.
 5. A simulation shows the input balance falling by no more than the quoted amount and the output
    rising by at least the quoted minimum.
+
+### Connected sites (extension only)
+
+| Rule | Value |
+|------|-------|
+| Who is asking | The origin of the frame as the browser reports it. Top frames only, `https` or localhost. |
+| Connect | Asked once per origin. The site gets the address of the account that was active. |
+| Signing | Every request opens an approval window. One window at a time, closed or unanswered after 5 minutes means declined. |
+| Transactions | Signed only when every instruction can be described: SOL transfer, `TransferChecked`, idempotent associated token account creation, and compute budget with a capped priority fee. The active account is the only signer. Anything else is refused. |
+| Messages | Shown as text. Bytes that are not UTF-8 are refused in the window. |
+| Chain | `solana:devnet` |
+
+The web app using the extension builds the transfer itself and keeps no vault for it.
 
 ### Origin and server
 
@@ -169,8 +186,9 @@ until auto-lock.
 
 The extension requests `storage`, `alarms` (for auto-lock) and the `app.notwallet.eu` host
 permission. The new tab override,
-devtools panel and injected box go. From phase 6 a Wallet Standard provider asks for approval per
-origin, and the web app can use the extension as its signer.
+devtools panel and injected box go. A Wallet Standard provider asks for approval per origin, and
+the web app can use the extension as its signer. The provider needs content scripts on every
+`https` page and on localhost; they relay requests and hold nothing.
 
 ## 7. Implementation Plan
 
@@ -218,6 +236,9 @@ instead of a password is left for later because the vault must restore across br
 7. **No mainnet RPC provider or reviewer is chosen.** The public mainnet RPC answers 403 to web
    origins.
    Done when: both are named in §5.
+8. **The approval flow has no test in CI.** It was checked by hand in Chromium with a scripted
+   browser. Firefox has been built and linted, not run.
+   Done when: CI loads the extension and covers decline, approve and refusal.
 
 ## 9. Dependencies & Sequencing
 
@@ -230,14 +251,15 @@ The extension store uploads are done by hand by the owner.
 
 | # | Invariant | Verified by | Production check |
 |---|-----------|-------------|------------------|
-| I1 | No private key crosses the worker boundary, and a phrase only does after the password. | (planned) `packages/browser-wallet/src/protocol.test.ts` | Search storage, messages, console and network traffic of a devnet session for the test phrase and key: no hits outside the reveal screen |
-| I2 | Only the encrypted envelope is persisted. | (planned) `packages/browser-wallet/src/storage.test.ts` | Dump IndexedDB and `chrome.storage.local` after onboarding: envelope fields only |
-| I3 | A wrong password or an altered envelope yields no plaintext. | (planned) `crates/wallet-keys/tests/vault.rs` | none needed |
-| I4 | One phrase gives one set of addresses everywhere. | (planned) `crates/wallet-keys/tests/vectors.rs` | Restore a devnet phrase in the Tauri app, web and extension and compare the first 3 addresses |
-| I5 | The bytes signed are the bytes summarised, once. | (planned) `crates/wallet-wasm/tests/signing.rs` | One devnet transfer decoded on-chain matches its summary |
-| I6 | A swap breaking any swap rule is never signed. | (planned) `crates/wallet-tx/tests/swap.rs` | Recorded real transactions, not hand-built ones, pass the same checks |
-| I7 | Nothing reaches mainnet before the gate. | (planned) `apps/web-app/src/lib/rpc-proxy.test.ts` | `getGenesisHash` is refused by the route and the upstream constant is devnet |
+| I1 | No private key crosses the worker boundary, and a phrase only does after the password. | `packages/browser-wallet/src/protocol.test.ts` | Search storage, messages, console and network traffic of a devnet session for the test phrase and key: no hits outside the reveal screen |
+| I2 | Only the encrypted envelope is persisted. | `packages/browser-wallet/src/storage.test.ts` | Dump IndexedDB and `chrome.storage.local` after onboarding: envelope fields only |
+| I3 | A wrong password or an altered envelope yields no plaintext. | `crates/wallet-keys/tests/vault.rs` | none needed |
+| I4 | One phrase gives one set of addresses everywhere. | `crates/wallet-keys/tests/vectors.rs` | Restore a devnet phrase in the Tauri app, web and extension and compare the first 3 addresses |
+| I5 | The bytes signed are the bytes summarised, once. | `crates/wallet-wasm/tests/signing.rs` | One devnet transfer decoded on-chain matches its summary |
+| I6 | A swap breaking any swap rule is never signed. | `crates/wallet-tx/tests/swap.rs` | Recorded real transactions, not hand-built ones, pass the same checks |
+| I7 | Nothing reaches mainnet before the gate. | `apps/web-app/src/lib/rpc-proxy.test.ts` | `getGenesisHash` is refused by the route and the upstream constant is devnet |
 | I8 | RPC and Jupiter fixtures have the shape the real services return. | none yet (open item 6) | Fixtures are recorded from live responses, with the date in the file |
+| I9 | A site gets a signature only after approval, and only for a fully described transaction. | `crates/wallet-tx/tests/describe.rs` for the description; the approval flow is open item 8 | On devnet, a memo transaction from a test page cannot be approved |
 
 ### Debugging "my wallet will not unlock"
 
@@ -250,7 +272,7 @@ The extension store uploads are done by hand by the owner.
 
 ### Acceptance
 
-- Every phase's condition holds and I1 to I8 pass on devnet.
+- Every phase's condition holds and I1 to I9 pass on devnet.
 
 ## 11. References
 
@@ -260,23 +282,27 @@ The extension store uploads are done by hand by the owner.
 
 - `crates/wallet-keys/src/create_seed_phrase.rs`
 - `crates/wallet-keys/src/derive_keypair.rs`
+- `crates/wallet-tx/src/describe.rs`
+- `apps/extension/src/sites.ts`
+- `apps/extension/src/inpage.ts`
 - `crates/wallet-kit/src/transactions.rs`
 - `crates/wallet-kit/src/fee.rs`
 - `crates/wallet-kit/src/swap.rs`
 - `src-tauri/src/wallet/command_onboarding_create_wallet.rs`
 - `apps/extension/manifest.json`
-- (planned) `crates/wallet-keys`
-- (planned) `crates/wallet-tx`
-- (planned) `crates/wallet-wasm`
-- (planned) `packages/browser-wallet`
-- (planned) `apps/web-app/src/pages/api/rpc.ts`
+- `crates/wallet-keys`
+- `crates/wallet-tx`
+- `crates/wallet-wasm`
+- `packages/browser-wallet`
+- `apps/web-app/src/pages/api/rpc.ts`
 
 ### Tests
 
-- (planned) `crates/wallet-keys/tests/vault.rs`
-- (planned) `crates/wallet-keys/tests/vectors.rs`
-- (planned) `crates/wallet-tx/tests/swap.rs`
-- (planned) `crates/wallet-wasm/tests/signing.rs`
-- (planned) `packages/browser-wallet/src/protocol.test.ts`
-- (planned) `packages/browser-wallet/src/storage.test.ts`
-- (planned) `apps/web-app/src/lib/rpc-proxy.test.ts`
+- `crates/wallet-keys/tests/vault.rs`
+- `crates/wallet-keys/tests/vectors.rs`
+- `crates/wallet-tx/tests/swap.rs`
+- `crates/wallet-wasm/tests/signing.rs`
+- `crates/wallet-tx/tests/describe.rs`
+- `packages/browser-wallet/src/protocol.test.ts`
+- `packages/browser-wallet/src/storage.test.ts`
+- `apps/web-app/src/lib/rpc-proxy.test.ts`

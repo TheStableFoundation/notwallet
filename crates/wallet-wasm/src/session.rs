@@ -12,6 +12,7 @@ use {
         vault::{new_id, Account, Contents, Envelope, Origin, Seed, VaultError, VaultKey},
     },
     smbcloud_wallet_tx::{
+        describe::describe,
         message::{parse_transaction, sign, sign_off_chain},
         programs::associated_token_address,
         swap::{check_message, check_simulation, AccountChange, Quote},
@@ -123,9 +124,17 @@ struct Reveal {
 
 #[derive(Deserialize)]
 struct TransferAccounts {
+    from: String,
     to: String,
     mint: Option<String>,
     program: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct PrepareSite {
+    transaction: String,
+    /// The address the site was given.
+    account: String,
 }
 
 #[derive(Deserialize)]
@@ -159,6 +168,8 @@ impl Session {
             "swap_tables" => swap_tables(args),
             "prepare_swap" => self.prepare_swap(parse(args)?, now),
             "confirm" => self.confirm(parse(args)?, now),
+            "build_transfer" => build_transfer(args),
+            "prepare_site" => self.prepare_site(parse(args)?, now),
             "sign_message" => self.sign_message(args),
             _ => Err(CommandError::new("unknown_command", "Unknown command")),
         }
@@ -371,7 +382,7 @@ impl Session {
 
     /// The addresses the caller has to look up before preparing a transfer.
     fn transfer_accounts(&mut self, args: TransferAccounts) -> Reply {
-        let from = self.active()?.1.pubkey();
+        let from = address(&args.from)?;
         let to = address(&args.to)?;
         let mut reply = json!({ "from": from.to_string(), "to": to.to_string() });
         if let (Some(mint), Some(program)) = (&args.mint, &args.program) {
@@ -404,19 +415,32 @@ impl Session {
         args.as_object_mut()
             .ok_or_else(|| CommandError::input("Missing or invalid arguments"))?
             .insert("from".into(), json!(from));
-        let transfer = transfer::build(&parse(args)?).map_err(CommandError::input)?;
-        let message = transfer.message.serialize();
-        // An unsigned wire transaction: one empty signature, then the message.
-        let mut wire = vec![1u8];
-        wire.extend_from_slice(&[0; 64]);
-        wire.extend_from_slice(&message);
-        let wire = STANDARD.encode(wire);
-        let pending_id = self.hold(wire.clone(), now)?;
+        let mut reply = build_transfer(args)?;
+        let wire = reply["transaction"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        reply["pending_id"] = json!(self.hold(wire, now)?);
+        Ok(reply)
+    }
+
+    fn prepare_site(&mut self, args: PrepareSite, now: u64) -> Reply {
+        let user = self.active()?.1.pubkey();
+        if args.account != user.to_string() {
+            return Err(CommandError::new(
+                "wrong_account",
+                "Switch to the account this site is connected to",
+            ));
+        }
+        let rejected = |e: &dyn std::fmt::Display| CommandError::new("rejected", e);
+        let message = parse_transaction(&args.transaction).map_err(|e| rejected(&e))?;
+        let description = describe(&message, &user).map_err(|e| rejected(&e))?;
+        let message = STANDARD.encode(message.serialize());
+        let pending_id = self.hold(args.transaction, now)?;
         Ok(json!({
             "pending_id": pending_id,
-            "summary": transfer.summary,
-            "message": STANDARD.encode(message),
-            "transaction": wire,
+            "message": message,
+            "description": description,
         }))
     }
 
@@ -462,6 +486,22 @@ impl Session {
             .map_err(|e| CommandError::new("rejected", e))?;
         Ok(json!({ "signature": signature }))
     }
+}
+
+/// An unsigned transfer and what it does. Needs no keys, so it also serves a
+/// page whose signer is the extension.
+fn build_transfer(args: Value) -> Reply {
+    let transfer = transfer::build(&parse(args)?).map_err(CommandError::input)?;
+    let message = transfer.message.serialize();
+    // Wire format with one empty signature.
+    let mut wire = vec![1u8];
+    wire.extend_from_slice(&[0; 64]);
+    wire.extend_from_slice(&message);
+    Ok(json!({
+        "summary": transfer.summary,
+        "message": STANDARD.encode(message),
+        "transaction": STANDARD.encode(wire),
+    }))
 }
 
 /// The address lookup tables a transaction names, for the caller to fetch.

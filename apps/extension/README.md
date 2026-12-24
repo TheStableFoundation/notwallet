@@ -7,6 +7,10 @@ same recovery phrase restores either one.
 The background worker owns the unlocked wallet. It reaches the network only through
 `app.notwallet.eu/api/rpc`.
 
+Websites can find it through Wallet Standard. Each site asks once to connect and again for every
+signature, in the extension's own window. It signs SOL and token transfers and token account
+creation, and refuses any transaction it can't describe, which includes swaps.
+
 ```sh
 cd apps/extension
 pnpm install
