@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "NotWallet Crypto",
-  "description": "A self-custody Solana wallet. Devnet test network.",
+  "name": "NotWallet Crypto BETA",
+  "description": "A self-custody Solana wallet for the devnet test network. Distributed by Splitfire AB.",
   "permissions": [
     "storage",
     "alarms"
@@ -12,6 +12,7 @@
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
+      "16": "icon-16.png",
       "32": "icon-32.png"
     }
   },
@@ -20,6 +21,9 @@
     "open_in_tab": true
   },
   "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
     "128": "icon-128.png"
   },
   "content_security_policy": {

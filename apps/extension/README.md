@@ -23,4 +23,10 @@ with "Load unpacked" in `chrome://extensions`, or `dist_firefox/manifest.json` w
 Add-on" in `about:debugging`.
 
 Set `NOTWALLET_RPC=http://127.0.0.1:8899` to test against a local validator. Never publish such a
-build. Store uploads are manual.
+build.
+
+## Chrome Web Store
+
+`pnpm package:chrome` builds and writes `notwallet-chrome-<version>.zip`, the file to upload. It
+refuses a test build. Raise `version` in `package.json` for every upload; the store rejects a
+version it has seen. Uploads are manual.

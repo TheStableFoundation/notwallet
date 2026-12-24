@@ -10,6 +10,7 @@ import { fromBase64 } from "../../../packages/browser-wallet/src/base58";
 import type { PreparedSite, SiteAction, Status } from "../../../packages/browser-wallet/src/protocol";
 import { ErrorText, message, Password, useAction } from "../../../packages/browser-wallet/src/ui/App";
 import "../../../packages/browser-wallet/src/ui/wallet.css";
+import "./wallet.css";
 import type { ApprovalDetails, SiteReply } from "./sites";
 import { send } from "./ui";
 

@@ -4,10 +4,11 @@
 // validator. Never set it for a build that will be published.
 
 import react from "@vitejs/plugin-react";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { thirdPartyNotices } from "./notices.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const browser = process.argv[2];
@@ -17,6 +18,15 @@ const DEFAULT_RPC = "https://app.notwallet.eu/api/rpc";
 const rpc = process.env.NOTWALLET_RPC || DEFAULT_RPC;
 const outDir = resolve(here, `dist_${browser}`);
 
+// Everything that ends up in a bundle, for the third-party notices.
+const bundled = new Set();
+const collect = {
+  name: "collect-modules",
+  buildEnd() {
+    for (const id of this.getModuleIds()) bundled.add(id);
+  },
+};
+
 const icon = readFileSync(resolve(here, "public/icon-32.png")).toString("base64");
 
 await build({
@@ -25,7 +35,7 @@ await build({
   base: "./",
   publicDir: resolve(here, "public"),
   define: { __RPC_URL__: JSON.stringify(rpc) },
-  plugins: [react()],
+  plugins: [react(), collect],
   // The screens live in packages/browser-wallet; one copy of React.
   resolve: { dedupe: ["react", "react-dom"] },
   build: {
@@ -52,6 +62,7 @@ for (const name of ["content", "inpage"]) {
   await build({
     configFile: false,
     publicDir: false,
+    plugins: [collect],
     define: { __ICON__: JSON.stringify(`data:image/png;base64,${icon}`) },
     build: {
       outDir,
@@ -90,3 +101,8 @@ if (rpc !== DEFAULT_RPC) {
 }
 mkdirSync(outDir, { recursive: true });
 writeFileSync(resolve(outDir, "manifest.json"), JSON.stringify(manifest, null, 2));
+copyFileSync(resolve(here, "LICENSE"), resolve(outDir, "LICENSE"));
+writeFileSync(
+  resolve(outDir, "THIRD_PARTY_NOTICES.txt"),
+  thirdPartyNotices(bundled, resolve(here, "../../crates/wallet-wasm/Cargo.toml")),
+);
