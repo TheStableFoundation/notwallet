@@ -58,7 +58,7 @@ notwallet/
 ├── apps/
 │   ├── web/                 # Astro SSR marketing site (was notwallet-web)
 │   ├── web-app/             # Astro SSR web app, app.notwallet.eu
-│   └── extension/           # Chrome and Firefox extension (was notwallet-extension)
+│   └── extension/           # Chrome, Firefox and Safari extension (was notwallet-extension)
 ├── .smb/config.toml         # smbCloud monorepo config
 ├── .agents/                 # skills and specs
 └── .github/workflows/       # ci-check-*.yml, release-notwallet-*.yml

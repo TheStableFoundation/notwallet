@@ -13,6 +13,7 @@
     "build": "pnpm build:chrome",
     "build:chrome": "pnpm build:wallet && pnpm check && node build.mjs chrome",
     "build:firefox": "pnpm build:wallet && pnpm check && node build.mjs firefox",
+    "build:safari": "pnpm build:wallet && pnpm check && node build.mjs safari && node release-check.mjs safari",
     "package:chrome": "pnpm build:chrome && node package.mjs",
     "check": "tsc --noEmit"
   },

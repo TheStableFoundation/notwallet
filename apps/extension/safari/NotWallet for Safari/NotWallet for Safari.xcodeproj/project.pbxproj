@@ -1,0 +1,591 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		8AA9D9C630DDABE200DA4BF0 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA9D9C530DDABE200DA4BF0 /* App.swift */; };
+		8AA9D9D730DDABE300DA4BF0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9D630DDABE300DA4BF0 /* Assets.xcassets */; };
+		8AA9D9DE30DDABE300DA4BF0 /* NotWallet for Safari Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8AA9D9DD30DDABE300DA4BF0 /* NotWallet for Safari Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8AA9D9E330DDABE300DA4BF0 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA9D9E230DDABE300DA4BF0 /* SafariWebExtensionHandler.swift */; };
+		8AA9D9FD30DDABE300DA4BF0 /* icon-16.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9EF30DDABE300DA4BF0 /* icon-16.png */; };
+		8AA9D9FE30DDABE300DA4BF0 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F030DDABE300DA4BF0 /* LICENSE */; };
+		8AA9D9FF30DDABE300DA4BF0 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F130DDABE300DA4BF0 /* background.js */; };
+		8AA9DA0030DDABE300DA4BF0 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F230DDABE300DA4BF0 /* popup.html */; };
+		8AA9DA0130DDABE300DA4BF0 /* icon-48.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F330DDABE300DA4BF0 /* icon-48.png */; };
+		8AA9DA0230DDABE300DA4BF0 /* inpage.js in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F430DDABE300DA4BF0 /* inpage.js */; };
+		8AA9DA0330DDABE300DA4BF0 /* wallet.html in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F530DDABE300DA4BF0 /* wallet.html */; };
+		8AA9DA0430DDABE300DA4BF0 /* THIRD_PARTY_NOTICES.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F630DDABE300DA4BF0 /* THIRD_PARTY_NOTICES.txt */; };
+		8AA9DA0530DDABE300DA4BF0 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F730DDABE300DA4BF0 /* manifest.json */; };
+		8AA9DA0630DDABE300DA4BF0 /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F830DDABE300DA4BF0 /* content.js */; };
+		8AA9DA0730DDABE300DA4BF0 /* approve.html in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9F930DDABE300DA4BF0 /* approve.html */; };
+		8AA9DA0830DDABE300DA4BF0 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9FA30DDABE300DA4BF0 /* assets */; };
+		8AA9DA0930DDABE300DA4BF0 /* icon-128.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9FB30DDABE300DA4BF0 /* icon-128.png */; };
+		8AA9DA0A30DDABE300DA4BF0 /* icon-32.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AA9D9FC30DDABE300DA4BF0 /* icon-32.png */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		8AA9D9DF30DDABE300DA4BF0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8AA9D9BA30DDABE200DA4BF0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8AA9D9DC30DDABE300DA4BF0;
+			remoteInfo = "NotWallet for Safari Extension";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		8AA9D9EA30DDABE300DA4BF0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8AA9D9DE30DDABE300DA4BF0 /* NotWallet for Safari Extension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		8AA9D9C230DDABE200DA4BF0 /* NotWallet for Safari.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NotWallet for Safari.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		8AA9D9C530DDABE200DA4BF0 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		8AA9D9D630DDABE300DA4BF0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8AA9D9D830DDABE300DA4BF0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		8AA9D9DD30DDABE300DA4BF0 /* NotWallet for Safari Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "NotWallet for Safari Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		8AA9D9E230DDABE300DA4BF0 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		8AA9D9E430DDABE300DA4BF0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		8AA9D9EF30DDABE300DA4BF0 /* icon-16.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "icon-16.png"; path = "../../../dist_safari/icon-16.png"; sourceTree = "<group>"; };
+		8AA9D9F030DDABE300DA4BF0 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../../../dist_safari/LICENSE; sourceTree = "<group>"; };
+		8AA9D9F130DDABE300DA4BF0 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = background.js; path = ../../../dist_safari/background.js; sourceTree = "<group>"; };
+		8AA9D9F230DDABE300DA4BF0 /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = popup.html; path = ../../../dist_safari/popup.html; sourceTree = "<group>"; };
+		8AA9D9F330DDABE300DA4BF0 /* icon-48.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "icon-48.png"; path = "../../../dist_safari/icon-48.png"; sourceTree = "<group>"; };
+		8AA9D9F430DDABE300DA4BF0 /* inpage.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = inpage.js; path = ../../../dist_safari/inpage.js; sourceTree = "<group>"; };
+		8AA9D9F530DDABE300DA4BF0 /* wallet.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = wallet.html; path = ../../../dist_safari/wallet.html; sourceTree = "<group>"; };
+		8AA9D9F630DDABE300DA4BF0 /* THIRD_PARTY_NOTICES.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = THIRD_PARTY_NOTICES.txt; path = ../../../dist_safari/THIRD_PARTY_NOTICES.txt; sourceTree = "<group>"; };
+		8AA9D9F730DDABE300DA4BF0 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../../../dist_safari/manifest.json; sourceTree = "<group>"; };
+		8AA9D9F830DDABE300DA4BF0 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = content.js; path = ../../../dist_safari/content.js; sourceTree = "<group>"; };
+		8AA9D9F930DDABE300DA4BF0 /* approve.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = approve.html; path = ../../../dist_safari/approve.html; sourceTree = "<group>"; };
+		8AA9D9FA30DDABE300DA4BF0 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../../dist_safari/assets; sourceTree = "<group>"; };
+		8AA9D9FB30DDABE300DA4BF0 /* icon-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "icon-128.png"; path = "../../../dist_safari/icon-128.png"; sourceTree = "<group>"; };
+		8AA9D9FC30DDABE300DA4BF0 /* icon-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "icon-32.png"; path = "../../../dist_safari/icon-32.png"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8AA9D9BF30DDABE200DA4BF0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8AA9D9DA30DDABE300DA4BF0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		8AA9D9B930DDABE200DA4BF0 = {
+			isa = PBXGroup;
+			children = (
+				8AA9D9C430DDABE200DA4BF0 /* NotWallet for Safari */,
+				8AA9D9E130DDABE300DA4BF0 /* NotWallet for Safari Extension */,
+				8AA9D9C330DDABE200DA4BF0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8AA9D9C330DDABE200DA4BF0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8AA9D9C230DDABE200DA4BF0 /* NotWallet for Safari.app */,
+				8AA9D9DD30DDABE300DA4BF0 /* NotWallet for Safari Extension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8AA9D9C430DDABE200DA4BF0 /* NotWallet for Safari */ = {
+			isa = PBXGroup;
+			children = (
+				8AA9D9C530DDABE200DA4BF0 /* App.swift */,
+				8AA9D9D630DDABE300DA4BF0 /* Assets.xcassets */,
+				8AA9D9D830DDABE300DA4BF0 /* Info.plist */,
+			);
+			path = "NotWallet for Safari";
+			sourceTree = "<group>";
+		};
+		8AA9D9E130DDABE300DA4BF0 /* NotWallet for Safari Extension */ = {
+			isa = PBXGroup;
+			children = (
+				8AA9D9EE30DDABE300DA4BF0 /* Resources */,
+				8AA9D9E230DDABE300DA4BF0 /* SafariWebExtensionHandler.swift */,
+				8AA9D9E430DDABE300DA4BF0 /* Info.plist */,
+			);
+			path = "NotWallet for Safari Extension";
+			sourceTree = "<group>";
+		};
+		8AA9D9EE30DDABE300DA4BF0 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8AA9D9EF30DDABE300DA4BF0 /* icon-16.png */,
+				8AA9D9F030DDABE300DA4BF0 /* LICENSE */,
+				8AA9D9F130DDABE300DA4BF0 /* background.js */,
+				8AA9D9F230DDABE300DA4BF0 /* popup.html */,
+				8AA9D9F330DDABE300DA4BF0 /* icon-48.png */,
+				8AA9D9F430DDABE300DA4BF0 /* inpage.js */,
+				8AA9D9F530DDABE300DA4BF0 /* wallet.html */,
+				8AA9D9F630DDABE300DA4BF0 /* THIRD_PARTY_NOTICES.txt */,
+				8AA9D9F730DDABE300DA4BF0 /* manifest.json */,
+				8AA9D9F830DDABE300DA4BF0 /* content.js */,
+				8AA9D9F930DDABE300DA4BF0 /* approve.html */,
+				8AA9D9FA30DDABE300DA4BF0 /* assets */,
+				8AA9D9FB30DDABE300DA4BF0 /* icon-128.png */,
+				8AA9D9FC30DDABE300DA4BF0 /* icon-32.png */,
+			);
+			name = Resources;
+			path = "NotWallet for Safari Extension";
+			sourceTree = SOURCE_ROOT;
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8AA9D9C130DDABE200DA4BF0 /* NotWallet for Safari */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8AA9D9EB30DDABE300DA4BF0 /* Build configuration list for PBXNativeTarget "NotWallet for Safari" */;
+			buildPhases = (
+				8AA9D9BE30DDABE200DA4BF0 /* Sources */,
+				8AA9D9BF30DDABE200DA4BF0 /* Frameworks */,
+				8AA9D9C030DDABE200DA4BF0 /* Resources */,
+				8AA9D9EA30DDABE300DA4BF0 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8AA9D9E030DDABE300DA4BF0 /* PBXTargetDependency */,
+			);
+			name = "NotWallet for Safari";
+			packageProductDependencies = (
+			);
+			productName = "NotWallet for Safari";
+			productReference = 8AA9D9C230DDABE200DA4BF0 /* NotWallet for Safari.app */;
+			productType = "com.apple.product-type.application";
+		};
+		8AA9D9DC30DDABE300DA4BF0 /* NotWallet for Safari Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8AA9D9E730DDABE300DA4BF0 /* Build configuration list for PBXNativeTarget "NotWallet for Safari Extension" */;
+			buildPhases = (
+				8AA9D9D930DDABE300DA4BF0 /* Sources */,
+				8AA9D9DA30DDABE300DA4BF0 /* Frameworks */,
+				8AA9D9DB30DDABE300DA4BF0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "NotWallet for Safari Extension";
+			packageProductDependencies = (
+			);
+			productName = "NotWallet for Safari Extension";
+			productReference = 8AA9D9DD30DDABE300DA4BF0 /* NotWallet for Safari Extension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		8AA9D9BA30DDABE200DA4BF0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					8AA9D9C130DDABE200DA4BF0 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					8AA9D9DC30DDABE300DA4BF0 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+				};
+			};
+			buildConfigurationList = 8AA9D9BD30DDABE200DA4BF0 /* Build configuration list for PBXProject "NotWallet for Safari" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 8AA9D9B930DDABE200DA4BF0;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 8AA9D9C330DDABE200DA4BF0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8AA9D9C130DDABE200DA4BF0 /* NotWallet for Safari */,
+				8AA9D9DC30DDABE300DA4BF0 /* NotWallet for Safari Extension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8AA9D9C030DDABE200DA4BF0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8AA9D9D730DDABE300DA4BF0 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8AA9D9DB30DDABE300DA4BF0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8AA9DA0130DDABE300DA4BF0 /* icon-48.png in Resources */,
+				8AA9D9FE30DDABE300DA4BF0 /* LICENSE in Resources */,
+				8AA9DA0230DDABE300DA4BF0 /* inpage.js in Resources */,
+				8AA9DA0930DDABE300DA4BF0 /* icon-128.png in Resources */,
+				8AA9DA0430DDABE300DA4BF0 /* THIRD_PARTY_NOTICES.txt in Resources */,
+				8AA9DA0630DDABE300DA4BF0 /* content.js in Resources */,
+				8AA9DA0530DDABE300DA4BF0 /* manifest.json in Resources */,
+				8AA9DA0030DDABE300DA4BF0 /* popup.html in Resources */,
+				8AA9DA0330DDABE300DA4BF0 /* wallet.html in Resources */,
+				8AA9D9FF30DDABE300DA4BF0 /* background.js in Resources */,
+				8AA9DA0830DDABE300DA4BF0 /* assets in Resources */,
+				8AA9DA0A30DDABE300DA4BF0 /* icon-32.png in Resources */,
+				8AA9D9FD30DDABE300DA4BF0 /* icon-16.png in Resources */,
+				8AA9DA0730DDABE300DA4BF0 /* approve.html in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8AA9D9BE30DDABE200DA4BF0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8AA9D9C630DDABE200DA4BF0 /* App.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8AA9D9D930DDABE300DA4BF0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8AA9D9E330DDABE300DA4BF0 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8AA9D9E030DDABE300DA4BF0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8AA9D9DC30DDABE300DA4BF0 /* NotWallet for Safari Extension */;
+			targetProxy = 8AA9D9DF30DDABE300DA4BF0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		8AA9D9E530DDABE300DA4BF0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8AA9D9E630DDABE300DA4BF0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		8AA9D9E830DDABE300DA4BF0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "NotWallet for Safari Extension/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "NotWallet for Safari Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Distributed by Splitfire AB.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.notwallet.NotWalletSafari.Extension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8AA9D9E930DDABE300DA4BF0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "NotWallet for Safari Extension/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "NotWallet for Safari Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Distributed by Splitfire AB.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.notwallet.NotWalletSafari.Extension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8AA9D9EC30DDABE300DA4BF0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "NotWallet for Safari/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "NotWallet for Safari";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Distributed by Splitfire AB.";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.notwallet.NotWalletSafari;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8AA9D9ED30DDABE300DA4BF0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "NotWallet for Safari/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "NotWallet for Safari";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Distributed by Splitfire AB.";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.notwallet.NotWalletSafari;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8AA9D9BD30DDABE200DA4BF0 /* Build configuration list for PBXProject "NotWallet for Safari" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8AA9D9E530DDABE300DA4BF0 /* Debug */,
+				8AA9D9E630DDABE300DA4BF0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8AA9D9E730DDABE300DA4BF0 /* Build configuration list for PBXNativeTarget "NotWallet for Safari Extension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8AA9D9E830DDABE300DA4BF0 /* Debug */,
+				8AA9D9E930DDABE300DA4BF0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8AA9D9EB30DDABE300DA4BF0 /* Build configuration list for PBXNativeTarget "NotWallet for Safari" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8AA9D9EC30DDABE300DA4BF0 /* Debug */,
+				8AA9D9ED30DDABE300DA4BF0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 8AA9D9BA30DDABE200DA4BF0 /* Project object */;
+}
