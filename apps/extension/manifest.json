@@ -3,21 +3,11 @@
   "name": "NotWallet Crypto",
   "description": "Not just a crypto wallet 🌏",
   "action": {
-    "default_popup": "src/pages/popup/index.html",
     "default_icon": {
       "32": "icon-32.png"
     }
   },
   "icons": {
     "128": "icon-128.png"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "icon-128.png",
-        "icon-32.png"
-      ],
-      "matches": []
-    }
-  ]
+  }
 }
