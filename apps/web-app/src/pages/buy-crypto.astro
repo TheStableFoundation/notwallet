@@ -66,6 +66,10 @@ const transak = Boolean(transakConfig({ apiKey: TRANSAK_API_KEY, apiSecret: TRAN
 
 <script>
     const form = document.querySelector<HTMLFormElement>("#buy-form");
+    // The app passes the wallet address after "#", so it stays out of server logs.
+    const address = location.hash.slice(1);
+    const input = form?.querySelector<HTMLInputElement>("#wallet-address");
+    if (input && address) input.value = address;
 
     const loadScript = (src: string) =>
         new Promise<void>((resolve, reject) => {
