@@ -3,7 +3,7 @@
 
 import { PROTOCOL_VERSION, type Command, type Request, type Response, type WalletError } from "./protocol";
 import { RpcError, type Rpc } from "./rpc";
-import type { SessionKeys, VaultStorage } from "./storage";
+import { StaleVault, type SessionKeys, type VaultStorage } from "./storage";
 
 export const AUTO_LOCK_SECONDS = 15 * 60;
 const TOKEN_PROGRAMS = [
@@ -11,6 +11,8 @@ const TOKEN_PROGRAMS = [
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
 ];
 const TOKEN_ACCOUNT_SIZE = 165;
+// The default, "finalized", hides a deposit for about 13 seconds.
+const COMMITMENT = "confirmed";
 
 /** The generated `Wallet` class. */
 export type Session = { handle(command: string, args: string, now: number): string };
@@ -43,6 +45,8 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
   const clock = now ?? (() => Math.floor(Date.now() / 1000));
   let lastUsed = clock();
   let queue: Promise<unknown> = Promise.resolve();
+  /** Nonce of the envelope the session was loaded from or last wrote. */
+  let loaded: string | null = null;
 
   function call(command: string, args: object = {}): any {
     const reply = JSON.parse(session.handle(command, JSON.stringify(args), clock()));
@@ -60,7 +64,9 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
   /** Locks after inactivity, or brings back a session the browser stopped. */
   async function refresh() {
     if (unlocked()) {
-      if (clock() - lastUsed >= AUTO_LOCK_SECONDS) await lock();
+      const stored = await storage.get();
+      // Removed or changed in another tab: what is in memory is out of date.
+      if (clock() - lastUsed >= AUTO_LOCK_SECONDS || stored?.nonce !== loaded) await lock();
       return;
     }
     const held = await sessionKeys?.get();
@@ -68,6 +74,7 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     const envelope = await storage.get();
     if (!envelope || held.expires <= clock()) return sessionKeys!.clear();
     call("unlock", { key: held.key, envelope });
+    loaded = envelope.nonce;
   }
 
   async function holdKey() {
@@ -77,14 +84,20 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
 
   /** Runs a session command that changes the vault and stores the result. */
   async function save(command: string, args: object) {
+    // A new vault expects nothing to be stored.
+    const expected = unlocked() ? loaded : null;
     const result = call(command, args);
     try {
-      await storage.set(result.envelope);
-    } catch {
+      await storage.set(result.envelope, expected);
+    } catch (error) {
       // Memory must not run ahead of what is on disk.
       await lock();
+      if (error instanceof StaleVault) {
+        throw new Refused("stale", "Your wallet changed in another tab. Unlock it and try again.");
+      }
       throw new Refused("storage", "Could not save your wallet in this browser.");
     }
+    loaded = result.envelope.nonce;
     const { envelope: _, ...rest } = result;
     return rest;
   }
@@ -94,9 +107,9 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     const account = state.accounts?.find((a: any) => a.id === state.active);
     if (!account) throw new Refused("locked", "Unlock your wallet first");
     const [balance, ...owned] = await Promise.all([
-      rpc("getBalance", [account.pubkey]),
+      rpc("getBalance", [account.pubkey, { commitment: COMMITMENT }]),
       ...TOKEN_PROGRAMS.map((programId) =>
-        rpc("getTokenAccountsByOwner", [account.pubkey, { programId }, { encoding: "jsonParsed" }]),
+        rpc("getTokenAccountsByOwner", [account.pubkey, { programId }, { encoding: "jsonParsed", commitment: COMMITMENT }]),
       ),
     ]);
     const tokens = owned.flatMap((response, i) =>
@@ -121,7 +134,7 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     let program: string | undefined;
     let decimals = 9;
     if (mint) {
-      const info = (await rpc("getAccountInfo", [mint, { encoding: "jsonParsed" }])).value;
+      const info = (await rpc("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: COMMITMENT }])).value;
       if (!info?.data?.parsed) throw new Refused("invalid_input", "That token was not found.");
       program = info.owner;
       decimals = info.data.parsed.info.decimals;
@@ -130,8 +143,8 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     const addresses = call("transfer_accounts", { to, mint, program });
     const lookup = mint ? [addresses.to, addresses.recipient, addresses.treasury] : [addresses.to];
     const [accounts, blockhash, rent] = await Promise.all([
-      rpc("getMultipleAccounts", [lookup, { encoding: "base64" }]),
-      rpc("getLatestBlockhash"),
+      rpc("getMultipleAccounts", [lookup, { encoding: "base64", commitment: COMMITMENT }]),
+      rpc("getLatestBlockhash", [{ commitment: COMMITMENT }]),
       rpc("getMinimumBalanceForRentExemption", [TOKEN_ACCOUNT_SIZE]),
     ]);
     const [recipient, recipientToken, treasuryToken] = accounts.value;
@@ -152,7 +165,7 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
       blockhash: blockhash.value.blockhash,
       token_account_rent: String(rent),
     });
-    const fee = await rpc("getFeeForMessage", [prepared.message]);
+    const fee = await rpc("getFeeForMessage", [prepared.message, { commitment: COMMITMENT }]);
     return {
       pending_id: prepared.pending_id,
       summary: prepared.summary,
@@ -179,7 +192,9 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     async unlock(args) {
       const envelope = await storage.get();
       if (!envelope) throw new Refused("invalid_input", "There is no wallet in this browser.");
-      return call("unlock", { password: text(args, "password"), envelope });
+      const result = call("unlock", { password: text(args, "password"), envelope });
+      loaded = envelope.nonce;
+      return result;
     },
     async lock() {
       await lock();
@@ -204,7 +219,10 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     prepare_transfer: prepareTransfer,
     async confirm_transaction(args) {
       const { transaction } = call("confirm", { id: text(args, "pending_id") });
-      const signature = await rpc("sendTransaction", [transaction, { encoding: "base64" }]);
+      const signature = await rpc("sendTransaction", [
+        transaction,
+        { encoding: "base64", preflightCommitment: COMMITMENT },
+      ]);
       return { signature };
     },
     async sign_message(args) {

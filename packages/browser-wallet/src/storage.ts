@@ -9,7 +9,11 @@ export type Envelope = {
 
 export type VaultStorage = {
   get(): Promise<Envelope | null>;
-  set(envelope: Envelope): Promise<void>;
+  /**
+   * Replaces the envelope only if the stored one still has `expected` as its
+   * nonce (null: nothing stored). Another tab may have written since.
+   */
+  set(envelope: Envelope, expected: string | null): Promise<void>;
   clear(): Promise<void>;
 };
 
@@ -19,6 +23,12 @@ export type SessionKeys = {
   set(value: { key: string; expires: number }): Promise<void>;
   clear(): Promise<void>;
 };
+
+export class StaleVault extends Error {}
+
+function check(stored: Envelope | null | undefined, expected: string | null) {
+  if ((stored?.nonce ?? null) !== expected) throw new StaleVault("The wallet changed elsewhere.");
+}
 
 const DATABASE = "notwallet";
 const STORE = "vault";
@@ -54,7 +64,31 @@ export function indexedDbStorage(factory: IDBFactory = indexedDB): VaultStorage 
   };
   return {
     get: async () => (await run("readonly", (s) => s.get(KEY))) ?? null,
-    set: async (envelope) => void (await run("readwrite", (s) => s.put(envelope, KEY))),
+    // Read and write share one transaction, so the check can't be raced.
+    async set(envelope, expected) {
+      const db = await open();
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const transaction = db.transaction(STORE, "readwrite");
+          const store = transaction.objectStore(STORE);
+          let stale: unknown;
+          const read = store.get(KEY);
+          read.onsuccess = () => {
+            try {
+              check(read.result, expected);
+              store.put(envelope, KEY);
+            } catch (error) {
+              stale = error;
+              transaction.abort();
+            }
+          };
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(stale ?? transaction.error);
+        });
+      } finally {
+        db.close();
+      }
+    },
     clear: async () => void (await run("readwrite", (s) => s.delete(KEY))),
   };
 }
@@ -74,6 +108,16 @@ function area<T>(storage: StorageArea, key: string) {
   };
 }
 
-export const extensionStorage = (local: StorageArea): VaultStorage => area<Envelope>(local, KEY);
+/** The extension has one background worker, so check-then-write is enough. */
+export function extensionStorage(local: StorageArea): VaultStorage {
+  const vault = area<Envelope>(local, KEY);
+  return {
+    ...vault,
+    async set(envelope, expected) {
+      check(await vault.get(), expected);
+      await vault.set(envelope);
+    },
+  };
+}
 export const extensionSessionKeys = (session: StorageArea): SessionKeys =>
   area<{ key: string; expires: number }>(session, "key");

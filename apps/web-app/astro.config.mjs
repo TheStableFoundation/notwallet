@@ -11,11 +11,18 @@ export default defineConfig({
   env: {
     schema: {
       STRIPE_SECRET_KEY: envField.string({ context: "server", access: "secret", optional: true }),
-      STRIPE_PUBLISHABLE_KEY: envField.string({ context: "server", access: "secret", optional: true }),
       TRANSAK_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
       TRANSAK_API_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
       TRANSAK_ENVIRONMENT: envField.string({ context: "server", access: "secret", optional: true }),
     },
+  },
+  // The content security policy allows no inline script or style.
+  build: { inlineStylesheets: "never" },
+  vite: {
+    build: { assetsInlineLimit: 0 },
+    worker: { format: "es" },
+    // The wallet's source is shared with the extension, outside this folder.
+    server: { fs: { allow: ["../.."] } },
   },
   redirects: {
     "/a": "/a/solana",

@@ -69,6 +69,7 @@ storage, a background script that only logs, a box drawn on every page and a rep
 | Password | At least `MIN_PASSWORD_LENGTH` = 10 characters |
 | Auto-lock | `AUTO_LOCK_MINUTES` = 15 without a user command, and on browser restart |
 | Storage | IndexedDB on the web, `chrome.storage.local` in the extension. Never `localStorage`. |
+| Concurrent writes | A write replaces the envelope only if its nonce is still the one the session loaded. A session whose vault changed or was removed elsewhere locks. |
 
 Web and extension vaults are separate and never synced. The same recovery phrase restores either.
 
@@ -125,8 +126,10 @@ does this. `prepare_swap` rejects a transaction unless all of these hold, and sa
 ### Origin and server
 
 The wallet pages send
-`default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
-and load no analytics or third-party script. Buy Crypto opens Stripe's hosted page (open item 4).
+`default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
+and load no analytics or third-party script. Every page on the host gets the policy, because they
+share the wallet's origin. Buy Crypto redirects to Stripe's hosted page at `crypto.link.com`, the
+`redirect_url` of an onramp session.
 
 | Route on app.notwallet.eu | Rule |
 |---------------------------|------|
@@ -202,8 +205,9 @@ instead of a password is left for later because the vault must restore across br
    it could prepare and confirm a transfer. Asking for the password above a value threshold, or
    using the extension, would narrow this.
    Done when: a decision is recorded in §5.
-4. **Stripe's hosted onramp page is unconfirmed for this account.**
-   Done when: a devnet or test-mode purchase opens from app.notwallet.eu, or §5 changes.
+4. **The hosted onramp has not been tried with this account.** Stripe's docs require an approved
+   onramp application, sandboxes included.
+   Done when: a test purchase opens from app.notwallet.eu/buy-crypto.
 5. **The Argon2id cost is not measured in WASM on a low-end phone.** 64 MiB and 3 passes are a
    proposal with no baseline.
    Done when: unlock time on a real low-end phone is recorded here and is under 3 seconds.
@@ -253,8 +257,8 @@ The extension store uploads are done by hand by the owner.
 
 ### Code
 
-- `crates/wallet-core/src/create_seed_phrase.rs`
-- `crates/wallet-core/src/derive_keypair.rs`
+- `crates/wallet-keys/src/create_seed_phrase.rs`
+- `crates/wallet-keys/src/derive_keypair.rs`
 - `crates/wallet-kit/src/transactions.rs`
 - `crates/wallet-kit/src/fee.rs`
 - `crates/wallet-kit/src/swap.rs`
