@@ -6,7 +6,7 @@
 | Owner        | Seto Elkahfi |
 | Created      | 2026-11-22 |
 | Last updated | 2026-11-22 |
-| Services     | notwallet (desktop and mobile app, `apps/web`, `apps/extension`) |
+| Services     | notwallet (desktop and mobile app, `apps/web`, `apps/web-app`, `apps/extension`) |
 
 ## 1. Summary
 
@@ -57,6 +57,7 @@ notwallet/
 ├── crates/, spm/, gems/  # wallet core and bindings
 ├── apps/
 │   ├── web/                 # Astro SSR marketing site (was notwallet-web)
+│   ├── web-app/             # Astro SSR web app, app.notwallet.eu
 │   └── extension/           # Chrome and Firefox extension (was notwallet-extension)
 ├── .smb/config.toml         # smbCloud monorepo config
 ├── .agents/                 # skills and specs
@@ -66,7 +67,8 @@ notwallet/
 | Sub-project | Runtime | Deploy |
 |---|---|---|
 | app | Tauri | App Store, Play, Microsoft Store, direct download (see the `releases` skill) |
-| `apps/web` | Astro SSR, Node | smbCloud, once its FrontendApp is registered |
+| `apps/web` | Astro SSR, Node | the old `deploy` git remote until it runs standalone |
+| `apps/web-app` | Astro SSR, Node standalone | smbCloud (`notwallet-app`, port 3035) |
 | `apps/extension` | Vite and crxjs | built by CI, uploaded by hand to the browser stores |
 
 ## 7. Implementation Plan
@@ -82,8 +84,8 @@ Each step is its own PR.
 
 ## 8. Risks, Tradeoffs & Open Questions
 
-- **Open:** the site's FrontendApp id must come from the smbCloud console; until then its
-  `[[projects]]` entry stays commented out and the old `git push deploy` remote is the deploy path.
+- **Open:** `apps/web` is registered as `notwallet-web` but has no `[[projects]]` entry until it
+  runs in standalone mode; the old `git push deploy` remote is its deploy path until then.
 - **Open:** production runs `run-server.js` (Astro middleware mode with Express on `:3020`).
   The `astro-ssr` runner starts `node dist/server/entry.mjs`, so adopting it means switching the
   adapter to standalone mode. Not part of the move.

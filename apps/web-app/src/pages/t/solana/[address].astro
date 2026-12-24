@@ -1,0 +1,22 @@
+---
+import AddressBlock from "../../../components/AddressBlock.astro";
+import LinkList from "../../../components/LinkList.astro";
+import Layout from "../../../layouts/Layout.astro";
+import { isSolanaAddress } from "../../../lib/solana";
+
+const { address } = Astro.params;
+if (!isSolanaAddress(address)) return new Response("Not found", { status: 404 });
+
+const links = [
+    { name: "Jupiter", url: `https://jup.ag/tokens/${address}`, description: "Trade and swap" },
+    { name: "Solscan", url: `https://solscan.io/token/${address}`, description: "Analytics and holders" },
+    { name: "Solana Explorer", url: `https://explorer.solana.com/address/${address}`, description: "Official explorer" },
+    { name: "Birdeye", url: `https://birdeye.so/solana/token/${address}`, description: "Charts and markets" },
+];
+---
+
+<Layout title="Token - NotWallet" description="Look up a Solana token.">
+    <h1 class="page-title">Token</h1>
+    <AddressBlock label="Token mint" address={address} />
+    <LinkList heading="Open in an explorer" links={links} />
+</Layout>

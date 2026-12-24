@@ -1,0 +1,23 @@
+@import "@fontsource-variable/familjen-grotesk";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-amethyst;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full border-2 border-ink/20 bg-white px-4 py-3 text-ink focus:border-amethyst focus:outline-none;
+  }
+  .button {
+    @apply bg-amethyst px-6 py-3 font-semibold text-white hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .page-title {
+    @apply text-4xl font-bold leading-none tracking-tight sm:text-6xl;
+  }
+}

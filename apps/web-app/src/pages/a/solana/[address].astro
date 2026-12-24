@@ -1,0 +1,22 @@
+---
+import AddressBlock from "../../../components/AddressBlock.astro";
+import LinkList from "../../../components/LinkList.astro";
+import Layout from "../../../layouts/Layout.astro";
+import { isSolanaAddress } from "../../../lib/solana";
+
+const { address } = Astro.params;
+if (!isSolanaAddress(address)) return new Response("Not found", { status: 404 });
+
+const links = [
+    { name: "Jupiter", url: `https://jup.ag/portfolio/${address}`, description: "Trade and swap" },
+    { name: "Solscan", url: `https://solscan.io/account/${address}`, description: "Analytics and holders" },
+    { name: "Solana Explorer", url: `https://explorer.solana.com/address/${address}`, description: "Official explorer" },
+    { name: "Birdeye", url: `https://birdeye.so/solana/wallet-analyzer/${address}`, description: "Charts and markets" },
+];
+---
+
+<Layout title="Address - NotWallet" description="Look up a Solana address.">
+    <h1 class="page-title">Address</h1>
+    <AddressBlock label="Solana address" address={address} />
+    <LinkList heading="Open in an explorer" links={links} />
+</Layout>

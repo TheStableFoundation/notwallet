@@ -1,0 +1,35 @@
+---
+export interface Link {
+    name: string;
+    url: string;
+    description: string;
+}
+
+interface Props {
+    heading: string;
+    links: Link[];
+}
+
+const { heading, links } = Astro.props;
+---
+
+<section class="mt-12">
+    <h2 class="text-2xl font-bold">{heading}</h2>
+    <ul class="mt-4 border-t-2 border-ink">
+        {
+            links.map((link) => (
+                <li class="border-b border-ink/20">
+                    <a
+                        href={link.url}
+                        class="flex flex-wrap items-baseline justify-between gap-x-6 py-4 hover:text-amethyst"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <span class="text-xl font-semibold">{link.name}</span>
+                        <span class="text-ink/70">{link.description}</span>
+                    </a>
+                </li>
+            ))
+        }
+    </ul>
+</section>
