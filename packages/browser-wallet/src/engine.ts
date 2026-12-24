@@ -75,6 +75,8 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     if (!envelope || held.expires <= clock()) return sessionKeys!.clear();
     call("unlock", { key: held.key, envelope });
     loaded = envelope.nonce;
+    // Restoring is not activity: the idle clock carries on from before.
+    lastUsed = held.expires - AUTO_LOCK_SECONDS;
   }
 
   async function holdKey() {
