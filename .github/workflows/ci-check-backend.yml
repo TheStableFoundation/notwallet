@@ -17,7 +17,7 @@ on:
       - "!src-tauri/icons/**"
       - "!src-tauri/Entitlements*.plist"
       - "!src-tauri/Info*.plist"
-      - "_crates/**"
+      - "crates/**"
       - ".github/workflows/ci-check-backend.yml"
   push:
     branches:
