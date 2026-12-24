@@ -12,7 +12,7 @@ keywords = ["solana", "wallet", "crypto"]
 readme = "README.md"
 
 [workspace]
-members = ["./wallet-constants", "./wallet-core*", "./wallet-keys", "./wallet-tx", "./wallet-kit"]
+members = ["./wallet-constants", "./wallet-core*", "./wallet-keys", "./wallet-tx", "./wallet-wasm", "./wallet-kit"]
 
 [workspace.dependencies]
 log = "0.4.20"

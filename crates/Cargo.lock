@@ -4673,6 +4673,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "smbcloud-wallet-wasm"
+version = "1.0.9"
+dependencies = [
+ "base64 0.22.1",
+ "bip39",
+ "serde",
+ "serde_json",
+ "smbcloud-wallet-keys",
+ "smbcloud-wallet-tx",
+ "solana-keypair 3.1.2",
+ "solana-signer 3.0.1",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "socket2"
 version = "0.5.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
