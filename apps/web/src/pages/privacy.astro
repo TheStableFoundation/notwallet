@@ -19,13 +19,7 @@ import Footer from "../components/Footer.astro";
                 </h1>
 
                 <p>
-                    Last Updated: {
-                        new Date().toLocaleDateString("en-US", {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                        })
-                    }
+                    Last Updated: December 24, 2026
                 </p>
 
                 <div>
@@ -42,6 +36,11 @@ import Footer from "../components/Footer.astro";
                             Privacy Policy explains how we collect, use,
                             disclose, and safeguard your information when you
                             use our mobile application and services.
+                        </p>
+                        <p>
+                            The NotWallet browser extension handles much less
+                            data. Section 11 describes it, and applies to the
+                            extension in place of sections 2 to 4.
                         </p>
                         <p
                         >
@@ -343,16 +342,74 @@ import Footer from "../components/Footer.astro";
                         </p>
                     </section>
 
+                    <section id="extension">
+                        <h2>11. Browser Extension</h2>
+                        <p>
+                            The NotWallet Crypto browser extension is a test
+                            version that works only on Solana's devnet, where
+                            coins have no value. It has no analytics or
+                            advertising, and we do not sell or share your data
+                            for those purposes.
+                        </p>
+                        <h3>Kept in your browser</h3>
+                        <ul>
+                            <li>
+                                Your recovery phrase and private keys, encrypted
+                                with your password. We never receive them or
+                                your password.
+                            </li>
+                            <li>
+                                Your account names and the list of websites you
+                                have connected.
+                            </li>
+                            <li>
+                                While the wallet is unlocked, the key that opens
+                                it, held in memory until it locks.
+                            </li>
+                        </ul>
+                        <p>
+                            You can erase this from the wallet's settings, or by
+                            removing the extension. Only your recovery phrase can
+                            then restore the wallet.
+                        </p>
+                        <h3>Sent over the network</h3>
+                        <p>
+                            To show balances and send transactions, the
+                            extension sends your public addresses and signed
+                            transactions to app.notwallet.eu, which forwards
+                            them to Solana's public devnet service. Transactions
+                            on a blockchain are public and permanent. Our server
+                            does not log addresses or transactions. Like most web
+                            servers it logs your IP address, the time and the
+                            page requested, for up to 14 days, and it uses your
+                            IP address to limit how many requests you can make.
+                        </p>
+                        <h3>Websites</h3>
+                        <p>
+                            The extension adds a script to the websites you
+                            visit so that they can offer to connect a wallet.
+                            The script does not read or send what is on the
+                            page. A site learns your address only after you
+                            approve it, and every signature needs your approval.
+                        </p>
+                        <p>
+                            NotWallet Crypto's use of information received from
+                            Google APIs will adhere to the Chrome Web Store User
+                            Data Policy, including the Limited Use requirements.
+                        </p>
+                    </section>
+
                     <section>
                         <h2
                         >
-                            11. Contact Us
+                            12. Contact Us
                         </h2>
                         <p
                         >
                             If you have any questions about this Privacy Policy,
                             please contact us:
                         </p>
+                        <p>NotWallet Crypto is owned by Seto Elkahfi and distributed by Splitfire AB.</p>
                         <ul
                         >
                             <li>
