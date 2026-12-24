@@ -27,7 +27,9 @@ const collect = {
   },
 };
 
-const icon = readFileSync(resolve(here, "public/icon-32.png")).toString("base64");
+// Safari has its own icons, which replace the shared ones after the build.
+const iconDir = resolve(here, browser === "safari" ? "icons-safari" : "public");
+const icon = readFileSync(resolve(iconDir, "icon-32.png")).toString("base64");
 
 await build({
   configFile: false,
@@ -104,6 +106,9 @@ if (rpc !== DEFAULT_RPC) {
   );
 }
 mkdirSync(outDir, { recursive: true });
+if (browser === "safari") {
+  for (const file of Object.values(manifest.icons)) copyFileSync(resolve(iconDir, file), resolve(outDir, file));
+}
 writeFileSync(resolve(outDir, "manifest.json"), JSON.stringify(manifest, null, 2));
 copyFileSync(resolve(here, "LICENSE"), resolve(outDir, "LICENSE"));
 writeFileSync(
