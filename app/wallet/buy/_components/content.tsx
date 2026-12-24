@@ -5,32 +5,32 @@ import Typography from "@mui/material/Typography";
 import Divider from "@mui/material/Divider";
 import List from "@mui/material/List";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { selectionFeedback } from "@tauri-apps/plugin-haptics";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 export default function Content() {
-  const router = useNavigate();
   const [searchParams] = useSearchParams();
   const address = searchParams.get("address");
 
-  const handleClick = async (type: "stripe") => {
+  // Providers are chosen on the web, so they can change without an app release.
+  // The address goes after "#", which the browser never sends to the server.
+  const openWebBuyPage = async () => {
     await selectionFeedback();
-    if (type === "stripe") {
-      router("/wallet/buy/stripe?address=" + address);
-    }
+    await openUrl(`https://app.notwallet.eu/buy-crypto#${address ?? ""}`);
   };
 
   const onRampProviders = [
     {
-      id: "stripe",
-      label: "Stripe",
-      description: "For EU only",
+      id: "web",
+      label: "Buy SOL",
+      description: "Opens app.notwallet.eu in your browser",
       icon: <CreditCardIcon />,
-      action: () => handleClick("stripe"),
+      action: openWebBuyPage,
       hasChevron: true,
     },
   ];
@@ -131,7 +131,7 @@ export default function Content() {
               letterSpacing: "-0.02em",
             }}
           >
-            Choose Provider
+            Buy Crypto
           </Typography>
         </Box>
         <List sx={{ p: 0, pb: 1 }}>
@@ -161,7 +161,7 @@ export default function Content() {
             p: 3,
           }}
         >
-          💳 Choose your preferred payment method and provider to buy crypto
+          💳 You choose the provider and payment method in your browser
           <br />
           <Box
             component="span"
