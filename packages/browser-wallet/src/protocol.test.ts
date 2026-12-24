@@ -112,6 +112,17 @@ describe("protocol", () => {
     expect((await wallet(storage, keys).send("get_status", {})).status).toBe("locked");
   });
 
+  it("does not restart the idle clock when a worker comes back", async () => {
+    const storage = memory<Envelope>();
+    const keys = memory<{ key: string; expires: number }>();
+    await wallet(storage, keys).send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const restarted = wallet(storage, keys);
+    restarted.time.now += AUTO_LOCK_SECONDS - 1;
+    await restarted.engine.expire();
+    restarted.time.now += 1;
+    expect((await restarted.send("get_status", {})).status).toBe("locked");
+  });
+
   it("does not replace a locked wallet", async () => {
     const { send } = wallet();
     await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
