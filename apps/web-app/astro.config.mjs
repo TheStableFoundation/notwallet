@@ -12,6 +12,9 @@ export default defineConfig({
     schema: {
       STRIPE_SECRET_KEY: envField.string({ context: "server", access: "secret", optional: true }),
       STRIPE_PUBLISHABLE_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      TRANSAK_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      TRANSAK_API_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
+      TRANSAK_ENVIRONMENT: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
   redirects: {

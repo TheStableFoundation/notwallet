@@ -16,7 +16,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
 async-trait = "0.1"
-base64 = "0.21"
 bip39 = "2"
 bs58 = "0.5"
 chrono = { version = "0.4", features = ["serde"] }

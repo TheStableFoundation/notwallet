@@ -7,7 +7,7 @@ import { ONRAMP_SESSION, STRIPE_PUBLISHABLE_KEY } from "@app/lib/commands";
 import Confetti from "react-confetti";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
-import { error as logError, debug } from "@tauri-apps/plugin-log";
+import { error as logError } from "@tauri-apps/plugin-log";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CircularProgress } from "@mui/material";
 
@@ -39,12 +39,10 @@ export default function Content() {
       const result = await invoke<OnrampSession>(ONRAMP_SESSION, {
         solanaAddress: address,
       });
-      debug(`result: ${JSON.stringify(result)}`);
       setClientSecret(result.client_secret);
       const publishableKey = await invoke<string>(STRIPE_PUBLISHABLE_KEY, {
         solanaAddress: address,
       });
-      debug(`publishableKey: ${JSON.stringify(publishableKey)}`);
       setPublishableKey(publishableKey);
       setState(State.Loaded);
     } catch (error) {
