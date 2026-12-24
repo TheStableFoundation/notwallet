@@ -6,7 +6,8 @@ description: "Use when changing the Rust wallet core in crates, its Swift or Rub
 # Wallet core
 
 `crates/` is a Cargo workspace: `wallet-kit`, `wallet-core`, `wallet-core-http`,
-`wallet-core-model`, `wallet-core-network`, `wallet-core-rpc`, `wallet-constants`, and
+`wallet-core-model`, `wallet-core-network`, `wallet-core-rpc`, `wallet-keys`,
+`wallet-constants`, and
 `WalletKitV3`, the UniFFI target for watchOS and tvOS. `src-tauri` depends on these crates.
 
 ## Shared types

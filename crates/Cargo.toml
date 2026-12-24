@@ -12,7 +12,7 @@ keywords = ["solana", "wallet", "crypto"]
 readme = "README.md"
 
 [workspace]
-members = ["./wallet-constants", "./wallet-core*", "./wallet-kit"]
+members = ["./wallet-constants", "./wallet-core*", "./wallet-keys", "./wallet-kit"]
 
 [workspace.dependencies]
 log = "0.4.20"
@@ -22,6 +22,7 @@ smbcloud-wallet-core-http = { version = "1", path = "./wallet-core-http" }
 smbcloud-wallet-core-model = { version = "1", path = "./wallet-core-model" }
 smbcloud-wallet-core-network = { version = "1", path = "./wallet-core-network" }
 smbcloud-wallet-core-rpc = { version = "1", path = "./wallet-core-rpc" }
+smbcloud-wallet-keys = { version = "1", path = "./wallet-keys" }
 solana-account-decoder = "3.1"
 solana-client = "3.1"
 solana-pubkey = "3"
@@ -56,3 +57,7 @@ uniffi = { version = "0.29", features = ["build"] }
 # Fork of ring that re-enables arm64_32-apple-watchos. Pinned to a rev so ring
 # only changes when someone moves it on purpose.
 ring = { git = "https://github.com/setoelkahfi/ring.git", rev = "1846f4072b5aa41ff78300402eb045a2178aea19" }
+
+# Argon2 is unusably slow unoptimised.
+[profile.dev.package.argon2]
+opt-level = 3
