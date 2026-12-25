@@ -66,7 +66,7 @@ asmacos-sign:
 asmacos-upload:
 	./scripts/build-appstore.sh upload
 
-# ── Safari extension (devnet beta, TestFlight) ─────────────────────────────
+# ── Safari extension (testnet beta, TestFlight) ─────────────────────────────
 
 safari-build:
 	./scripts/build-safari.sh build

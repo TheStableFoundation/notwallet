@@ -3,7 +3,7 @@
 ## Single purpose
 
 ```text
-A Solana wallet: it holds your keys, sends and receives on the devnet test network, and lets websites you connect ask you to sign.
+A Solana wallet: it holds your keys, sends and receives on Solana's test networks, and lets websites you connect ask you to sign.
 ```
 
 ## Permission justifications
@@ -11,7 +11,7 @@ A Solana wallet: it holds your keys, sends and receives on the devnet test netwo
 `storage`
 
 ```text
-Keeps the encrypted wallet and the list of connected sites. While the wallet is unlocked, keeps the unlock key in session memory so it survives the service worker being stopped.
+Keeps the encrypted wallet, the chosen network and the list of connected sites. While the wallet is unlocked, keeps the unlock key in session memory so it survives the service worker being stopped.
 ```
 
 `alarms`
@@ -23,7 +23,7 @@ Locks the wallet after 15 minutes without use.
 Host permission
 
 ```text
-https://app.notwallet.eu is the only server the extension contacts. It forwards balance lookups and signed transactions to Solana devnet.
+https://app.notwallet.eu is the only server the extension contacts. It forwards balance lookups and signed transactions to Solana devnet or testnet.
 ```
 
 Content scripts on all https sites (also `localhost` and `127.0.0.1`, for people building sites)

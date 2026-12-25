@@ -3,19 +3,20 @@
 The name and summary come from the package (`apps/extension/manifest.json`):
 
 - Name: `NotWallet Crypto BETA`
-- Summary: `A self-custody Solana wallet for the devnet test network. Distributed by Splitfire AB.`
+- Summary: `A self-custody wallet for Solana's test networks, devnet and testnet. Distributed by Splitfire AB.`
 
 ## Description
 
 ```text
 THIS EXTENSION IS FOR BETA TESTING.
 
-NotWallet Crypto is a Solana wallet in your browser. This beta works only on devnet, Solana's test network. Devnet coins have no value, and you cannot hold or send real money with it.
+NotWallet Crypto is a Solana wallet in your browser. This beta works only on Solana's test networks, devnet and testnet. Their coins have no value, and you cannot hold or send real money with it.
 
 What you can do:
 
 • Create a wallet, or restore one from its recovery phrase
 • Send and receive SOL and tokens
+• Switch between devnet and testnet
 • Add more accounts from the same recovery phrase
 • Connect websites that support Solana wallets
 • Approve or decline every signature a site asks for
