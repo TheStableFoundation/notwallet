@@ -1,11 +1,12 @@
 # NotWallet browser extension
 
 The same wallet as app.notwallet.eu: the Rust in `crates/wallet-*` compiled to WebAssembly and the
-screens in `packages/browser-wallet`. Devnet only. Its vault is separate from the web app's; the
-same recovery phrase restores either one.
+screens in `packages/browser-wallet`. It works on Solana's test networks, devnet and testnet, with a
+switch in the header. Its vault is separate from the web app's; the same recovery phrase restores
+either one.
 
 The background worker owns the unlocked wallet. It reaches the network only through
-`app.notwallet.eu/api/rpc`.
+`app.notwallet.eu/api/rpc/<network>`.
 
 Websites can find it through Wallet Standard. Each site asks once to connect and again for every
 signature, in the extension's own window. It signs SOL and token transfers and token account
@@ -35,7 +36,7 @@ version it has seen. Uploads are manual.
 ## Safari
 
 A Mac app in `safari/` wraps `dist_safari`. It needs Safari 18 and goes to TestFlight only while
-the wallet is devnet-only: the App Store does not take betas.
+the wallet is on test networks only: the App Store does not take betas.
 
 From the repository root:
 

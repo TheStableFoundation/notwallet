@@ -26,7 +26,7 @@ struct ContentView: View {
             HStack {
                 Text("NotWallet").font(.title2.bold())
                 Spacer()
-                Text("Devnet beta")
+                Text("Testnet beta")
             }
             .padding()
             .foregroundStyle(.white)
@@ -34,7 +34,7 @@ struct ContentView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Text(status).font(.title.bold())
-                Text("This beta works on Solana's devnet test network. Its coins have no value.")
+                Text("This beta works on Solana's test networks, devnet and testnet. Their coins have no value.")
                 Text("Turn the extension on in Safari's settings. Then open it from the toolbar and allow it to reach app.notwallet.eu. To connect a website, allow the extension on that site too.")
                 Button("Open Safari settings", action: openSettings)
                     .buttonStyle(.borderedProminent)

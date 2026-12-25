@@ -1,6 +1,6 @@
 # app.notwallet.eu
 
-The NotWallet web app: the browser wallet (devnet), Solana address and token lookup, and Buy Crypto. The marketing site is
+The NotWallet web app: the browser wallet (devnet and testnet), Solana address and token lookup, and Buy Crypto. The marketing site is
 `apps/web`.
 
 ```sh
@@ -12,7 +12,8 @@ pnpm build && pnpm start    # production server, reads .env if present
 ```
 
 The wallet's screens and keys live in `packages/browser-wallet` and `crates/wallet-*`. It reaches
-the network only through `/api/rpc`, which is fixed to devnet.
+the network only through `/api/rpc/devnet` and `/api/rpc/testnet`. `/api/rpc` stays on devnet for
+released extensions.
 
 Buy Crypto redirects to Stripe's hosted onramp and needs `STRIPE_SECRET_KEY` (see
 `.env.example`), read when the server runs. In production it comes from the smbCloud console.
