@@ -3,7 +3,7 @@
 
 import browser from "webextension-polyfill";
 import type { createEngine } from "../../../packages/browser-wallet/src/engine";
-import { CHAIN } from "../../../packages/browser-wallet/src/standard";
+import { chainOf, networkOf } from "../../../packages/browser-wallet/src/standard";
 
 type Engine = ReturnType<typeof createEngine>;
 
@@ -15,6 +15,8 @@ export type SiteRequest =
       params: { account: string; chain?: string; transaction: string };
     }
   | { method: "signMessage"; params: { account: string; message: string } };
+
+type SigningRequest = Extract<SiteRequest, { method: "signTransaction" | "signAndSendTransaction" }>;
 
 export type SiteReply = { result: any } | { error: string };
 
@@ -54,6 +56,16 @@ export function createSites(engine: Engine) {
   async function activeAddress(): Promise<string> {
     const { accounts, active } = await run("get_all_keypairs", {});
     return accounts.find((a: any) => a.id === active).pubkey;
+  }
+
+  /**
+   * Fixes the network of a request that names none, so the window and the
+   * signature can't disagree if the user switches in between.
+   */
+  async function onNetwork(request: SigningRequest): Promise<SigningRequest> {
+    if (request.params.chain) return request;
+    const { network } = await run("get_status", {});
+    return { ...request, params: { ...request.params, chain: chainOf(network) } };
   }
 
   function finish(reply: SiteReply) {
@@ -98,9 +110,13 @@ export function createSites(engine: Engine) {
       return run("sign_message", { message });
     }
     if (request.method === "disconnect") return {};
-    const { account, transaction } = request.params;
+    const { account, transaction, chain } = request.params;
     // Checked again here, against the exact bytes that get signed.
-    const { pending_id } = await run("prepare_site_transaction", { transaction, account });
+    const { pending_id } = await run("prepare_site_transaction", {
+      transaction,
+      account,
+      network: networkOf(chain ?? "") ?? undefined,
+    });
     return run(request.method === "signTransaction" ? "sign_transaction" : "confirm_transaction", {
       pending_id,
     });
@@ -124,10 +140,11 @@ export function createSites(engine: Engine) {
         case "signAndSendTransaction":
         case "signMessage":
           if (!address || request.params?.account !== address) return { error: "Connect this site first." };
-          if ("chain" in request.params && request.params.chain && request.params.chain !== CHAIN) {
-            return { error: "NotWallet is on the Solana devnet test network only." };
+          if (request.method === "signMessage") return ask(origin, request);
+          if (request.params.chain && !networkOf(request.params.chain)) {
+            return { error: "NotWallet only works on Solana's devnet and testnet." };
           }
-          return ask(origin, request);
+          return ask(origin, await onNetwork(request));
         default:
           return { error: "Unknown request." };
       }

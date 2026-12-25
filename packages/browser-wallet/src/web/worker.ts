@@ -4,10 +4,15 @@ import initWasm, { Wallet } from "../../wasm/smbcloud_wallet_wasm.js";
 import { createEngine } from "../engine";
 import type { Request } from "../protocol";
 import { httpRpc } from "../rpc";
-import { indexedDbStorage } from "../storage";
+import { indexedDbNetwork, indexedDbStorage } from "../storage";
 
 const ready = initWasm().then(() =>
-  createEngine({ session: new Wallet(), storage: indexedDbStorage(), rpc: httpRpc("/api/rpc") }),
+  createEngine({
+    session: new Wallet(),
+    storage: indexedDbStorage(),
+    network: indexedDbNetwork(),
+    rpc: { devnet: httpRpc("/api/rpc/devnet"), testnet: httpRpc("/api/rpc/testnet") },
+  }),
 );
 
 // Registered before the module finishes loading, so no request is dropped.

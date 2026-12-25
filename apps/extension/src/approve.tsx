@@ -7,8 +7,9 @@ import { createRoot } from "react-dom/client";
 import browser from "webextension-polyfill";
 import { fromUnits } from "../../../packages/browser-wallet/src/amount";
 import { fromBase64 } from "../../../packages/browser-wallet/src/base58";
-import type { PreparedSite, SiteAction, Status } from "../../../packages/browser-wallet/src/protocol";
-import { ErrorText, message, Password, useAction } from "../../../packages/browser-wallet/src/ui/App";
+import type { Network, PreparedSite, SiteAction, Status } from "../../../packages/browser-wallet/src/protocol";
+import { networkOf } from "../../../packages/browser-wallet/src/standard";
+import { ErrorText, message, NETWORK_NAMES, Password, useAction } from "../../../packages/browser-wallet/src/ui/App";
 import "../../../packages/browser-wallet/src/ui/wallet.css";
 import "./wallet.css";
 import { ServerAccess } from "./server-access";
@@ -56,6 +57,7 @@ function Approve() {
   const [details, setDetails] = useState<ApprovalDetails>(null);
   const [status, setStatus] = useState<Status["status"] | null>(null);
   const [transaction, setTransaction] = useState<PreparedSite | null>(null);
+  const [chosen, setChosen] = useState<Network | null>(null);
   const [password, setPassword] = useState("");
   const { busy, error, run, setError } = useAction();
 
@@ -63,13 +65,15 @@ function Approve() {
     const found = (await browser.runtime.sendMessage({ approval: "get", id })) as ApprovalDetails;
     if (!found) return window.close();
     setDetails(found);
-    const { status } = await send("get_status", {});
+    const { status, network } = await send("get_status", {});
     setStatus(status);
+    setChosen(network);
     const { request } = found;
     if (status === "unlocked" && "transaction" in request.params) {
-      const { transaction, account } = request.params;
+      const { transaction, account, chain } = request.params;
       try {
-        setTransaction(await send("prepare_site_transaction", { transaction, account }));
+        const network = networkOf(chain ?? "") ?? undefined;
+        setTransaction(await send("prepare_site_transaction", { transaction, account, network }));
       } catch (e) {
         setError(message(e));
       }
@@ -90,6 +94,8 @@ function Approve() {
   if (!details) return <p>Loading…</p>;
   const { origin, request } = details;
   const signing = request.method === "signTransaction" || request.method === "signAndSendTransaction";
+  // What this request names, or else the wallet's own choice.
+  const network = ("chain" in request.params && networkOf(request.params.chain ?? "")) || chosen;
   const readable = request.method === "signMessage" ? text(request.params.message) : "";
   // Nothing is approved that could not be shown.
   const shown = request.method === "connect" || (signing ? Boolean(transaction) : readable !== null);
@@ -98,7 +104,7 @@ function Approve() {
     <div className="nw">
       <header>
         <span className="nw-brand">NotWallet</span>
-        <span className="nw-badge">Devnet test network</span>
+        {network && <span className="nw-badge">{NETWORK_NAMES[network]} (test)</span>}
       </header>
       <main>
         <p className="nw-address">{origin}</p>

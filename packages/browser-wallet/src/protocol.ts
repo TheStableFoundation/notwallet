@@ -3,6 +3,11 @@
 
 export const PROTOCOL_VERSION = 1;
 
+/** Solana's test networks. Mainnet waits for the gate in the spec. */
+export const NETWORKS = ["devnet", "testnet"] as const;
+export type Network = (typeof NETWORKS)[number];
+export const isNetwork = (value: unknown): value is Network => NETWORKS.includes(value as Network);
+
 export type Account = {
   id: string;
   seed_id: string;
@@ -13,7 +18,7 @@ export type Account = {
 
 export type Status = {
   status: "empty" | "locked" | "unlocked";
-  network: "devnet";
+  network: Network;
 };
 
 export type TokenBalance = {
@@ -37,6 +42,8 @@ export type TransferSummary = {
 
 export type PreparedTransfer = {
   pending_id: string;
+  /** Where it was prepared, and the only place it is sent. */
+  network: Network;
   summary: TransferSummary;
   network_fee: string;
   decimals: number;
@@ -49,6 +56,7 @@ export type SiteAction =
 
 export type PreparedSite = {
   pending_id: string;
+  network: Network;
   description: { actions: SiteAction[]; priority_fee: string };
   network_fee: string;
 };
@@ -57,6 +65,7 @@ export type PreparedSite = {
 export type BuiltTransfer = {
   /** Base64 wire transaction with an empty signature. */
   transaction: string;
+  network: Network;
   summary: TransferSummary;
   network_fee: string;
   decimals: number;
@@ -64,6 +73,7 @@ export type BuiltTransfer = {
 
 export type Commands = {
   get_status: [{}, Status];
+  set_network: [{ network: Network }, {}];
   onboarding_create_wallet: [{ password: string }, { phrase: string }];
   import_solana_wallet: [{ phrase: string; password: string }, {}];
   unlock: [{ password: string }, {}];
@@ -78,7 +88,7 @@ export type Commands = {
   confirm_transaction: [{ pending_id: string }, { signature: string }];
   get_assets_for: [{ address: string }, Balances];
   build_transfer: [{ from: string; to: string; amount: string; mint?: string }, BuiltTransfer];
-  prepare_site_transaction: [{ transaction: string; account: string }, PreparedSite];
+  prepare_site_transaction: [{ transaction: string; account: string; network?: Network }, PreparedSite];
   sign_transaction: [{ pending_id: string }, { transaction: string }];
   sign_message: [{ message: string }, { signature: string }];
   destroy_all_wallets: [{}, {}];

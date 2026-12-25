@@ -1,9 +1,17 @@
 // The worker side: answers protocol requests with the Rust session, storage and
 // the network. Keys never leave the session.
 
-import { PROTOCOL_VERSION, type Command, type Request, type Response, type WalletError } from "./protocol";
+import {
+  isNetwork,
+  PROTOCOL_VERSION,
+  type Command,
+  type Network,
+  type Request,
+  type Response,
+  type WalletError,
+} from "./protocol";
 import { RpcError, type Rpc } from "./rpc";
-import { StaleVault, type SessionKeys, type VaultStorage } from "./storage";
+import { StaleVault, type NetworkStorage, type SessionKeys, type VaultStorage } from "./storage";
 
 export const AUTO_LOCK_SECONDS = 15 * 60;
 const TOKEN_PROGRAMS = [
@@ -20,7 +28,8 @@ export type Session = { handle(command: string, args: string, now: number): stri
 export type Dependencies = {
   session: Session;
   storage: VaultStorage;
-  rpc: Rpc;
+  network: NetworkStorage;
+  rpc: Record<Network, Rpc>;
   /** Set in the extension, whose worker is stopped when idle. */
   sessionKeys?: SessionKeys;
   now?: () => number;
@@ -41,12 +50,14 @@ function text(args: any, name: string): string {
   return value;
 }
 
-export function createEngine({ session, storage, rpc, sessionKeys, now }: Dependencies) {
+export function createEngine({ session, storage, network: choice, rpc, sessionKeys, now }: Dependencies) {
   const clock = now ?? (() => Math.floor(Date.now() / 1000));
   let lastUsed = clock();
   let queue: Promise<unknown> = Promise.resolve();
   /** Nonce of the envelope the session was loaded from or last wrote. */
   let loaded: string | null = null;
+  /** The network each prepared transaction belongs to. */
+  const pending = new Map<string, Network>();
 
   function call(command: string, args: object = {}): any {
     const reply = JSON.parse(session.handle(command, JSON.stringify(args), clock()));
@@ -112,10 +123,11 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
   }
 
   async function balances(address: string) {
+    const ask = rpc[await choice.get()];
     const [balance, ...owned] = await Promise.all([
-      rpc("getBalance", [address, { commitment: COMMITMENT }]),
+      ask("getBalance", [address, { commitment: COMMITMENT }]),
       ...TOKEN_PROGRAMS.map((programId) =>
-        rpc("getTokenAccountsByOwner", [address, { programId }, { encoding: "jsonParsed", commitment: COMMITMENT }]),
+        ask("getTokenAccountsByOwner", [address, { programId }, { encoding: "jsonParsed", commitment: COMMITMENT }]),
       ),
     ]);
     const tokens = owned.flatMap((response, i) =>
@@ -132,11 +144,13 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     return { lamports: String(balance.value), tokens };
   }
 
-  const networkFee = async (message: string) =>
-    String((await rpc("getFeeForMessage", [message, { commitment: COMMITMENT }])).value ?? 5000);
+  const networkFee = async (network: Network, message: string) =>
+    String((await rpc[network]("getFeeForMessage", [message, { commitment: COMMITMENT }])).value ?? 5000);
 
   /** Looks up what a transfer needs and has Rust build it for `from`. */
   async function transfer(from: string, args: any) {
+    const network = await choice.get();
+    const ask = rpc[network];
     const to = text(args, "to").trim();
     const amount = text(args, "amount");
     const mint: string | undefined = args.mint || undefined;
@@ -144,7 +158,7 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     let program: string | undefined;
     let decimals = 9;
     if (mint) {
-      const info = (await rpc("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: COMMITMENT }])).value;
+      const info = (await ask("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: COMMITMENT }])).value;
       if (!info?.data?.parsed) throw new Refused("invalid_input", "That token was not found.");
       program = info.owner;
       decimals = info.data.parsed.info.decimals;
@@ -153,13 +167,14 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     const addresses = call("transfer_accounts", { from, to, mint, program });
     const lookup = mint ? [addresses.to, addresses.recipient, addresses.treasury] : [addresses.to];
     const [accounts, blockhash, rent] = await Promise.all([
-      rpc("getMultipleAccounts", [lookup, { encoding: "base64", commitment: COMMITMENT }]),
-      rpc("getLatestBlockhash", [{ commitment: COMMITMENT }]),
-      rpc("getMinimumBalanceForRentExemption", [TOKEN_ACCOUNT_SIZE]),
+      ask("getMultipleAccounts", [lookup, { encoding: "base64", commitment: COMMITMENT }]),
+      ask("getLatestBlockhash", [{ commitment: COMMITMENT }]),
+      ask("getMinimumBalanceForRentExemption", [TOKEN_ACCOUNT_SIZE]),
     ]);
     const [recipient, recipientToken, treasuryToken] = accounts.value;
 
     return {
+      network,
       decimals,
       request: {
         from,
@@ -182,29 +197,42 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
   }
 
   async function prepareTransfer(args: any) {
-    const { request, decimals } = await transfer(await activeAddress(), args);
+    const { request, decimals, network } = await transfer(await activeAddress(), args);
     const prepared = call("prepare_transfer", request);
+    pending.set(prepared.pending_id, network);
     return {
       pending_id: prepared.pending_id,
+      network,
       summary: prepared.summary,
-      network_fee: await networkFee(prepared.message),
+      network_fee: await networkFee(network, prepared.message),
       decimals,
     };
   }
 
   async function buildTransfer(args: any) {
-    const { request, decimals } = await transfer(text(args, "from"), args);
+    const { request, decimals, network } = await transfer(text(args, "from"), args);
     const built = call("build_transfer", request);
     return {
       transaction: built.transaction,
+      network,
       summary: built.summary,
-      network_fee: await networkFee(built.message),
+      network_fee: await networkFee(network, built.message),
       decimals,
     };
   }
 
-  async function send(transaction: string) {
-    const signature = await rpc("sendTransaction", [
+  /** Signs a prepared transaction and says which network it belongs to. */
+  function confirm(args: any): { transaction: string; network: Network } {
+    const id = text(args, "pending_id");
+    const signed = call("confirm", { id });
+    const network = pending.get(id);
+    pending.delete(id);
+    if (!network) throw new Refused("expired", "You switched networks. Start again.");
+    return { transaction: signed.transaction, network };
+  }
+
+  async function send({ transaction, network }: { transaction: string; network: Network }) {
+    const signature = await rpc[network]("sendTransaction", [
       transaction,
       { encoding: "base64", preflightCommitment: COMMITMENT },
     ]);
@@ -214,7 +242,13 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
   const commands: Record<Command, (args: any) => Promise<unknown>> = {
     async get_status() {
       const status = unlocked() ? "unlocked" : (await storage.get()) ? "locked" : "empty";
-      return { status, network: "devnet" };
+      return { status, network: await choice.get() };
+    },
+    async set_network(args) {
+      if (!isNetwork(args?.network)) throw new Refused("invalid_input", "Unknown network");
+      await choice.set(args.network);
+      pending.clear();
+      return {};
     },
     async onboarding_create_wallet(args) {
       return save("create", { password: text(args, "password"), has_vault: Boolean(await storage.get()) });
@@ -257,21 +291,25 @@ export function createEngine({ session, storage, rpc, sessionKeys, now }: Depend
     prepare_transfer: prepareTransfer,
     build_transfer: buildTransfer,
     async prepare_site_transaction(args) {
+      // A site may name a network other than the chosen one.
+      const network: Network = isNetwork(args.network) ? args.network : await choice.get();
       const prepared = call("prepare_site", {
         transaction: text(args, "transaction"),
         account: text(args, "account"),
       });
+      pending.set(prepared.pending_id, network);
       return {
         pending_id: prepared.pending_id,
+        network,
         description: prepared.description,
-        network_fee: await networkFee(prepared.message),
+        network_fee: await networkFee(network, prepared.message),
       };
     },
     async sign_transaction(args) {
-      return call("confirm", { id: text(args, "pending_id") });
+      return { transaction: confirm(args).transaction };
     },
     async confirm_transaction(args) {
-      return send(call("confirm", { id: text(args, "pending_id") }).transaction);
+      return send(confirm(args));
     },
     async sign_message(args) {
       return call("sign_message", { message: text(args, "message") });

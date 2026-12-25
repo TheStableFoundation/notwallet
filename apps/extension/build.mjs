@@ -16,6 +16,9 @@ if (!["chrome", "firefox", "safari"].includes(browser)) throw new Error("usage: 
 
 const DEFAULT_RPC = "https://app.notwallet.eu/api/rpc";
 const rpc = process.env.NOTWALLET_RPC || DEFAULT_RPC;
+// A test build sends every network to the one address it was given.
+const rpcFor = (network) => (rpc === DEFAULT_RPC ? `${DEFAULT_RPC}/${network}` : rpc);
+const rpcUrls = { devnet: rpcFor("devnet"), testnet: rpcFor("testnet") };
 const outDir = resolve(here, `dist_${browser}`);
 
 // Everything that ends up in a bundle, for the third-party notices.
@@ -36,7 +39,7 @@ await build({
   root: resolve(here, "src"),
   base: "./",
   publicDir: resolve(here, "public"),
-  define: { __RPC_URL__: JSON.stringify(rpc) },
+  define: { __RPC_URLS__: JSON.stringify(rpcUrls) },
   plugins: [react(), collect],
   // The screens live in packages/browser-wallet; one copy of React.
   resolve: { dedupe: ["react", "react-dom"] },

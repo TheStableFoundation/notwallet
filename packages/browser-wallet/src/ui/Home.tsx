@@ -2,18 +2,20 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { fromUnits, toUnits } from "../amount";
 import { WalletClientError, type Send } from "../client";
-import type { Account, Balances, TransferSummary } from "../protocol";
+import type { Account, Balances, Network, TransferSummary } from "../protocol";
 import type { ExternalSigner } from "../standard";
-import { ErrorText, Form, message, Password, Phrase, Remove, useAction } from "./App";
+import { ErrorText, Form, message, NETWORK_NAMES, Password, Phrase, Remove, useAction } from "./App";
 
 const SOL_DECIMALS = 9;
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
-const explorer = (signature: string) => `https://explorer.solana.com/tx/${signature}?cluster=devnet`;
+const explorer = (signature: string, network: Network) =>
+  `https://explorer.solana.com/tx/${signature}?cluster=${network}`;
 
 type View = "home" | "send" | "receive" | "settings";
 
 /** A transfer waiting for the user's yes. */
 type Review = {
+  network: Network;
   summary: TransferSummary;
   network_fee: string;
   decimals: number;
@@ -21,7 +23,17 @@ type Review = {
 };
 type Prepare = (input: { to: string; amount: string; mint?: string }) => Promise<Review>;
 
-export function Home({ send, onChange, extra }: { send: Send; onChange: () => void; extra?: ReactNode }) {
+export function Home({
+  network,
+  send,
+  onChange,
+  extra,
+}: {
+  network: Network;
+  send: Send;
+  onChange: () => void;
+  extra?: ReactNode;
+}) {
   const [view, setView] = useState<View>("home");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [active, setActive] = useState("");
@@ -153,19 +165,19 @@ function SendScreen({
   const [amount, setAmount] = useState("");
   const [mint, setMint] = useState("");
   const [prepared, setPrepared] = useState<Review | null>(null);
-  const [signature, setSignature] = useState("");
+  const [sent, setSent] = useState<{ signature: string; network: Network } | null>(null);
   const { busy, error, run, setError } = useAction();
   const token = balances?.tokens.find((t) => t.mint === mint);
   const decimals = token ? token.decimals : SOL_DECIMALS;
   const unit = token ? short(token.mint) : "SOL";
 
-  if (signature) {
+  if (sent) {
     return (
       <section>
         <h1>Sent</h1>
         <p>
           The network has your transaction.{" "}
-          <a href={explorer(signature)} target="_blank" rel="noreferrer">
+          <a href={explorer(sent.signature, sent.network)} target="_blank" rel="noreferrer">
             Check that it went through
           </a>
           .
@@ -181,6 +193,8 @@ function SendScreen({
       <section>
         <h1>Check before you send</h1>
         <dl>
+          <dt>Network</dt>
+          <dd>{NETWORK_NAMES[prepared.network]}</dd>
           <dt>To</dt>
           <dd className="nw-address">{summary.recipient}</dd>
           <dt>They receive</dt>
@@ -206,7 +220,7 @@ function SendScreen({
           onClick={() =>
             run(async () => {
               try {
-                setSignature(await prepared.confirm());
+                setSent({ signature: await prepared.confirm(), network: prepared.network });
               } catch (e) {
                 // A prepared transaction works once: go back and prepare again.
                 setPrepared(null);
@@ -423,7 +437,7 @@ export function ExtensionHome({
 
   const prepare: Prepare = async (input) => {
     const built = await send("build_transfer", { from: address, ...input });
-    return { ...built, confirm: () => signer.signAndSend(built.transaction, address) };
+    return { ...built, confirm: () => signer.signAndSend(built.transaction, address, built.network) };
   };
   if (view === "send") return <SendScreen prepare={prepare} balances={balances} onBack={back} />;
   if (view === "receive") return <Receive address={address} onBack={back} />;
