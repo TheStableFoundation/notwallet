@@ -14,6 +14,8 @@ export default defineConfig({
       TRANSAK_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
       TRANSAK_API_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
       TRANSAK_ENVIRONMENT: envField.string({ context: "server", access: "secret", optional: true }),
+      XLP_BASE_URL: envField.string({ context: "server", access: "secret", optional: true }),
+      XLP_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
   // The content security policy allows no inline script or style.
