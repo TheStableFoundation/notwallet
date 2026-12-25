@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLimiter, proxy, UPSTREAM } from "./rpc-proxy";
+import { createLimiter, proxy, REQUESTS_PER_MINUTE, route, UPSTREAMS, type Network } from "./rpc-proxy";
 
 const request = (body: string, type = "application/json") =>
   new Request("https://app.notwallet.eu/api/rpc", {
@@ -11,16 +11,34 @@ const request = (body: string, type = "application/json") =>
 const upstream = () =>
   vi.fn(async (_url: string, _init: RequestInit) => new Response('{"jsonrpc":"2.0","id":1,"result":5}'));
 
-const run = (body: string, fetcher = upstream(), type?: string) =>
-  proxy(request(body, type), "1.2.3.4", () => true, fetcher as unknown as typeof fetch);
+const run = (body: string, fetcher = upstream(), type?: string, network: Network = "devnet") =>
+  proxy(request(body, type), network, "1.2.3.4", () => true, fetcher as unknown as typeof fetch);
 
 describe("rpc proxy", () => {
-  it("forwards an allowed method to devnet only", async () => {
-    const fetcher = upstream();
-    const response = await run('{"id":1,"method":"getBalance","params":["x"]}', fetcher);
-    expect(response.status).toBe(200);
-    expect(fetcher.mock.calls[0][0]).toBe(UPSTREAM);
-    expect(UPSTREAM).toContain("devnet");
+  it("forwards an allowed method to the named test network", async () => {
+    for (const network of ["devnet", "testnet"] as const) {
+      const fetcher = upstream();
+      const response = await run('{"id":1,"method":"getBalance","params":["x"]}', fetcher, undefined, network);
+      expect(response.status).toBe(200);
+      expect(fetcher.mock.calls[0][0]).toBe(`https://api.${network}.solana.com`);
+    }
+  });
+
+  it("has no mainnet upstream", () => {
+    expect(Object.keys(UPSTREAMS)).toEqual(["devnet", "testnet"]);
+  });
+
+  it("answers 404 for any other network", async () => {
+    for (const network of ["mainnet", "mainnet-beta", "toString", ""]) {
+      expect((await route(request('{"method":"getBalance"}'), network, "1.2.3.4")).status).toBe(404);
+    }
+  });
+
+  it("shares one limit between the networks", async () => {
+    // Refused before any upstream call, so nothing leaves the test.
+    const call = (network: string) => route(request('{"method":"getGenesisHash"}'), network, "5.6.7.8");
+    for (let i = 0; i < REQUESTS_PER_MINUTE; i++) expect((await call("devnet")).status).toBe(403);
+    expect((await call("testnet")).status).toBe(429);
   });
 
   it("refuses everything else without calling upstream", async () => {
