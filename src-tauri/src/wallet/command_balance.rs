@@ -1,5 +1,8 @@
 use {
-    crate::{constants::network::USER_AGENT, model::settings_debug::XlpEnvironment},
+    crate::{
+        constants::network::USER_AGENT,
+        model::settings_debug::{xlp_api_key, XlpEnvironment},
+    },
     log::info,
     smbcloud_wallet_core_http::xlp::get_wallet_balance::wallet_balance,
     smbcloud_wallet_core_model::models::environment::Environment,
@@ -14,11 +17,12 @@ pub async fn get_wallet_balance(
     pubkey: String,
 ) -> Result<String, ErrorResponse> {
     info!("Getting wallet balance for {}", pubkey);
+    let api_key = xlp_api_key(&network);
     match wallet_balance(
         environment.base_url(),
         network,
         &pubkey,
-        dotenv!("XLP_API_KEY"),
+        api_key,
         USER_AGENT,
     )
     .await

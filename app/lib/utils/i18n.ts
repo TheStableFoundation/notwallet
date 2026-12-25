@@ -165,6 +165,7 @@ export interface Translation {
   viewWalletActivity: string;
   openInSolscan: string;
   noAssetsFound: string;
+  assetsUnavailable: string;
   defaultUsername: string;
   pleaseSelectUsername: string;
   usernameTooLong: string;
@@ -476,6 +477,7 @@ export const translations: Record<SupportedLanguages, Translation> = {
     viewWalletActivity: "View all wallet activity on NotWallet web",
     openInSolscan: "Open in NotWallet web",
     noAssetsFound: "No assets found",
+    assetsUnavailable: "Couldn't load your assets. Try again.",
     defaultUsername: "Wallet",
     pleaseSelectUsername: "Please enter a username",
     usernameTooLong: "Username too long (max 6 characters)",
@@ -811,6 +813,7 @@ export const translations: Record<SupportedLanguages, Translation> = {
     viewWalletActivity: "Visa all plånboksaktivitet på NotWallet web",
     openInSolscan: "Öppna i NotWallet web",
     noAssetsFound: "Inga tillgångar hittades",
+    assetsUnavailable: "Det gick inte att hämta dina tillgångar. Försök igen.",
     defaultUsername: "Plånbok",
     pleaseSelectUsername: "Ange ett användarnamn",
     usernameTooLong: "Användarnamnet för långt (max 6 tecken)",
@@ -1146,6 +1149,7 @@ export const translations: Record<SupportedLanguages, Translation> = {
     viewWalletActivity: "Lihat semua aktivitas dompet di NotWallet web",
     openInSolscan: "Buka di NotWallet web",
     noAssetsFound: "Tidak ada aset ditemukan",
+    assetsUnavailable: "Aset tidak dapat dimuat. Coba lagi.",
     defaultUsername: "Dompet",
     pleaseSelectUsername: "Silakan masukkan nama pengguna",
     usernameTooLong: "Nama pengguna terlalu panjang (maks 6 karakter)",
@@ -1480,6 +1484,7 @@ export const translations: Record<SupportedLanguages, Translation> = {
     viewWalletActivity: "Tingnan ang lahat ng wallet activity sa NotWallet web",
     openInSolscan: "Buksan sa NotWallet web",
     noAssetsFound: "Walang nahanap na assets",
+    assetsUnavailable: "Hindi ma-load ang mga asset mo. Subukan ulit.",
     defaultUsername: "Wallet",
     pleaseSelectUsername: "Pakiusap ilagay ang username",
     usernameTooLong: "Masyadong mahaba ang username (max 6 characters)",
@@ -1812,6 +1817,7 @@ export const translations: Record<SupportedLanguages, Translation> = {
     viewWalletActivity: "عرض جميع أنشطة المحفظة على NotWallet web",
     openInSolscan: "فتح في NotWallet web",
     noAssetsFound: "لم يتم العثور على أصول",
+    assetsUnavailable: "تعذّر تحميل أصولك. حاول مرة أخرى.",
     defaultUsername: "محفظة",
     pleaseSelectUsername: "الرجاء إدخال اسم مستخدم",
     usernameTooLong: "اسم المستخدم طويل جداً (الحد الأقصى 6 أحرف)",
