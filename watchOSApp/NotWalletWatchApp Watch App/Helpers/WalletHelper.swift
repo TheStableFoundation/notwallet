@@ -8,11 +8,11 @@
 import WalletKitV3
 import UIKit
 
-let BIRDEYE_BASE_URL = "YOUR_BASE_URL"
-let BIRDEYE_API_KEY = "YOUR_API_KEY"
-let ENVIRONMENT = "Mainnet"
-//let ENVIRONMENT = "Testnet"
-//let ENVIRONMENT = "Local"
+// Set XLP_BASE_URL (the host, such as https://api.notdax.com) and XLP_API_KEY
+// (a publishable live key) as build settings. Info.plist passes them to the app.
+private func xlpSetting(_ name: String) -> String {
+    Bundle.main.object(forInfoDictionaryKey: name) as? String ?? ""
+}
 
 func saveCreateWalletResponse(userDefault: UserDefaults, wallet: CreateWalletResponse) async throws {
     
@@ -69,84 +69,53 @@ func saveCreateWalletResponse(userDefault: UserDefaults, wallet: CreateWalletRes
     
 }
 
-func getAssetPrice(asset: String) async throws -> Double {
-    /// Configure the URL for our request.
-    let url = URL(string: "\(BIRDEYE_BASE_URL)/v1/defi/price?address=\(asset)&environment=\(ENVIRONMENT)")!
-    
-    /// Create a URLRequest for the POST request.
-    var request = URLRequest(url: url)
-    
-    /// Configure the HTTP method.
-    request.httpMethod = "GET"
+struct XLPError: LocalizedError {
+    let errorDescription: String?
+}
 
-    /// Configure the proper content-type value to JSON.
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    
-    /// Configure BirdEye header
-    request.setValue(BIRDEYE_API_KEY, forHTTPHeaderField: "X-API-KEY")
-    
-    /// Configure network
-    request.setValue("Solana", forHTTPHeaderField: "x-chain")
-    
-    /// Use URLSession to fetch the data asynchronously.
-    let (data, _) = try await URLSession.shared.data(for: request)
-    
-    /// Decode the JSON response into the PostResponse struct.
-    let decodedResponse = try JSONDecoder().decode(AssetPriceResponse.self, from: data)
-    
-    return decodedResponse.price
+/// Reads one route of the data API. Anything but a success throws, so a failed
+/// request is never shown as an empty wallet.
+private func xlpGet<T: Decodable>(_ path: String) async throws -> T {
+    let base = xlpSetting("XLPBaseURL")
+    let key = xlpSetting("XLPAPIKey")
+    guard !key.isEmpty, let url = URL(string: "\(base)/data/v1/solana/\(path)") else {
+        throw XLPError(errorDescription: "XLP_BASE_URL and XLP_API_KEY are not set.")
+    }
+    var request = URLRequest(url: url)
+    request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+
+    let (data, response) = try await URLSession.shared.data(for: request)
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    guard status == 200 else {
+        throw XLPError(errorDescription: "The data API answered \(status).")
+    }
+    return try JSONDecoder().decode(T.self, from: data)
+}
+
+func getAssetPrice(asset: String) async throws -> Double {
+    let response: AssetPriceResponse = try await xlpGet("tokens/\(asset)/price")
+    guard let usd = response.usd, let price = Double(usd) else {
+        throw XLPError(errorDescription: "There is no price for this token.")
+    }
+    return price
 }
 
 func getWalletPortfolio(wallet: String) async throws -> [BalanceV1] {
-    /// Configure the URL for our request.
-    let url = URL(string: "\(BIRDEYE_BASE_URL)/v1/wallets/token_list?wallet=\(wallet)&environment=\(ENVIRONMENT)")!
-    
-    /// Create a URLRequest for the POST request.
-    var request = URLRequest(url: url)
-    
-    /// Configure the HTTP method.
-    request.httpMethod = "GET"
-
-    /// Configure the proper content-type value to JSON.
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    
-    /// Configure BirdEye API Key
-    request.setValue(BIRDEYE_API_KEY, forHTTPHeaderField: "X-API-KEY")
-    /// Configure network
-    request.setValue("Solana", forHTTPHeaderField: "x-chain")
-    
-    /// Use URLSession to fetch the data asynchronously.
-    let (data, _) = try await URLSession.shared.data(for: request)
-    
-    /// Decode the JSON response
-    let decodedResponse = try JSONDecoder().decode(WalletPortfolioResponse.self, from: data)
-    
-    return decodedResponse.data
+    var balances: [BalanceV1] = []
+    var cursor: String?
+    // Stops a wallet full of spam tokens from being paged through without end.
+    for _ in 0..<20 {
+        let after = cursor.map { "&cursor=\($0)" } ?? ""
+        let page: WalletPortfolioResponse = try await xlpGet("wallets/\(wallet)/tokens?limit=100\(after)")
+        balances += page.data.compactMap(\.balance)
+        guard let next = page.next_cursor else { return balances }
+        cursor = next
+    }
+    // A cut-off list would look like missing money.
+    throw XLPError(errorDescription: "This wallet holds too many tokens to list.")
 }
 
 func getWalletBalance(wallet: String) async throws -> String {
-    /// Configure the URL for our request.
-    let url = URL(string: "\(BIRDEYE_BASE_URL)/v1/wallets/wallet_balance?wallet=\(wallet)&environment=\(ENVIRONMENT)")!
-    
-    /// Create a URLRequest for the POST request.
-    var request = URLRequest(url: url)
-    
-    /// Configure the HTTP method.
-    request.httpMethod = "GET"
-
-    /// Configure the proper content-type value to JSON.
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    
-    /// Configure BirdEye API Key
-    request.setValue(BIRDEYE_API_KEY, forHTTPHeaderField: "X-API-KEY")
-    /// Configure network
-    request.setValue("Solana", forHTTPHeaderField: "x-chain")
-    
-    /// Use URLSession to fetch the data asynchronously.
-    let (data, _) = try await URLSession.shared.data(for: request)
-    
-    /// Decode the JSON response
-    let decodedResponse = try JSONDecoder().decode(WalletBalanceResponse.self, from: data)
-    
-    return decodedResponse.value
+    let response: WalletBalanceResponse = try await xlpGet("wallets/\(wallet)/balance")
+    return "$\(response.total_usd)"
 }

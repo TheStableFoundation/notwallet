@@ -29,7 +29,7 @@ struct WalletBalanceView: View {
                     case .idle:
                         Color.clear.onAppear(perform: {
                             Task {
-                                try await viewModel.initialize()
+                                await viewModel.initialize()
                             }
                         })
                     case .failed:
@@ -108,11 +108,16 @@ extension WalletBalanceView {
         @Published private(set) var state = ViewState.idle
 
         @MainActor
-        func initialize() async throws {
+        func initialize() async {
             print("Get aggregate wallet balance")
             state = .loading
-            let balances = try await getWalletPortfolio(wallet: activeKeyPair.pubkey)
-            state = .loaded(balances)
+            do {
+                let balances = try await getWalletPortfolio(wallet: activeKeyPair.pubkey)
+                state = .loaded(balances)
+            } catch {
+                print("Could not load balances: \(error.localizedDescription)")
+                state = .failed(error)
+            }
         }
 
         // MARK: - Private
