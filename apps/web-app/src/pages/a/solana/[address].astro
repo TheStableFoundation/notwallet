@@ -1,11 +1,37 @@
 ---
 import AddressBlock from "../../../components/AddressBlock.astro";
+import { XLP_API_KEY, XLP_BASE_URL } from "astro:env/server";
 import LinkList from "../../../components/LinkList.astro";
 import Layout from "../../../layouts/Layout.astro";
+import { createLimiter } from "../../../lib/rpc-proxy";
 import { isSolanaAddress } from "../../../lib/solana";
+import { LOOKUPS_PER_MINUTE, readWallet, type Wallet } from "../../../lib/xlp";
+
+// The component script runs on every request, so the counts live on globalThis.
+const shared = globalThis as { lookups?: ReturnType<typeof createLimiter> };
+const allow = (shared.lookups ??= createLimiter(LOOKUPS_PER_MINUTE));
 
 const { address } = Astro.params;
 if (!isSolanaAddress(address)) return new Response("Not found", { status: 404 });
+
+let wallet: Wallet | undefined;
+let problem: string | undefined;
+if (XLP_BASE_URL && XLP_API_KEY) {
+    // X-Real-IP is set by nginx; X-Forwarded-For can be supplied by the client.
+    const client = Astro.request.headers.get("x-real-ip") ?? Astro.clientAddress;
+    if (!allow(client)) {
+        Astro.response.status = 429;
+        problem = "Too many lookups. Wait a minute and try again.";
+    } else {
+        try {
+            wallet = await readWallet(address, XLP_BASE_URL, XLP_API_KEY);
+        } catch (error) {
+            // The error carries a status or a timeout, never the address.
+            console.error("Wallet lookup failed:", (error as Error).message);
+            problem = "Balances are unavailable right now. The explorers below still work.";
+        }
+    }
+}
 
 const links = [
     { name: "Jupiter", url: `https://jup.ag/portfolio/${address}`, description: "Trade and swap" },
@@ -18,5 +44,35 @@ const links = [
 <Layout title="Address - NotWallet" description="Look up a Solana address.">
     <h1 class="page-title">Address</h1>
     <AddressBlock label="Solana address" address={address} />
+    {problem && <p class="mt-8" role="alert">{problem}</p>}
+    {wallet && (
+        <section class="mt-10 max-w-2xl" aria-labelledby="balances">
+            <h2 id="balances" class="text-2xl font-semibold">${wallet.totalUsd}</h2>
+            <p class="mt-1 text-sm">
+                Mainnet total in USD.
+                {wallet.unpriced > 0 && ` Holdings without a price, not counted: ${wallet.unpriced}.`}
+            </p>
+            {wallet.holdings.length === 0 ? (
+                <p class="mt-4">This wallet holds no SOL or tokens.</p>
+            ) : (
+                <table class="mt-4 w-full text-left">
+                    <thead class="sr-only">
+                        <tr><th scope="col">Token</th><th scope="col">Amount</th></tr>
+                    </thead>
+                    <tbody>
+                        {wallet.holdings.map((holding) => (
+                            <tr class="border-t">
+                                <th scope="row" class="py-2 pr-4 font-medium" title={holding.mint}>
+                                    {holding.symbol ?? `${holding.mint.slice(0, 4)}…${holding.mint.slice(-4)}`}
+                                </th>
+                                <td class="py-2 text-right font-mono break-all">{holding.amount}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+            {wallet.more && <p class="mt-2 text-sm">Only the first {wallet.holdings.length} holdings are shown.</p>}
+        </section>
+    )}
     <LinkList heading="Open in an explorer" links={links} />
 </Layout>
