@@ -6,5 +6,5 @@
 //
 
 struct AssetPriceResponse: Decodable {
-    public let price: Float64
+    public let usd: String?
 }

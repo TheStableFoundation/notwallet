@@ -6,5 +6,5 @@
 //
 
 struct WalletBalanceResponse: Decodable {
-    public let value: String
+    public let total_usd: String
 }
