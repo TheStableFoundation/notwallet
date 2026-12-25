@@ -3,8 +3,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import initWasm, { Wallet } from "../wasm/smbcloud_wallet_wasm.js";
 import { createClient } from "./client";
 import { AUTO_LOCK_SECONDS, createEngine } from "./engine";
+import type { Network } from "./protocol";
 import type { Rpc } from "./rpc";
-import type { Envelope, SessionKeys, VaultStorage } from "./storage";
+import { extensionNetwork, type Envelope, type NetworkStorage, type SessionKeys, type VaultStorage } from "./storage";
 
 const PASSWORD = "correct horse battery";
 const PHRASE = `${"abandon ".repeat(11)}about`;
@@ -47,9 +48,33 @@ const rpc = (async (method: string, params: any[] = []) => {
   }
 }) as Rpc;
 
-function wallet(storage: VaultStorage = memory<Envelope>(), sessionKeys?: SessionKeys) {
+function network(): NetworkStorage {
+  const items: Record<string, unknown> = {};
+  return extensionNetwork({
+    get: async (key) => ({ [key]: items[key] }),
+    set: async (next) => void Object.assign(items, next),
+    remove: async (key) => void delete items[key],
+  });
+}
+
+/** Which network each call went to. */
+const asked: Network[] = [];
+const on = (name: Network): Rpc =>
+  ((method: string, params?: unknown[]) => {
+    asked.push(name);
+    return rpc(method, params);
+  }) as Rpc;
+
+function wallet(storage: VaultStorage = memory<Envelope>(), sessionKeys?: SessionKeys, choice = network()) {
   const time = { now: 1_000 };
-  const engine = createEngine({ session: new Wallet(), storage, rpc, sessionKeys, now: () => time.now });
+  const engine = createEngine({
+    session: new Wallet(),
+    storage,
+    network: choice,
+    rpc: { devnet: on("devnet"), testnet: on("testnet") },
+    sessionKeys,
+    now: () => time.now,
+  });
   const replies: unknown[] = [];
   const send = createClient(async (request) => {
     const response = await engine.handle(request);
@@ -128,5 +153,48 @@ describe("protocol", () => {
     await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
     await send("lock", {});
     expect(await code(send("onboarding_create_wallet", { password: PASSWORD }))).toBe("locked");
+  });
+
+  it("starts on devnet and remembers the choice", async () => {
+    const storage = memory<Envelope>();
+    const choice = network();
+    const first = wallet(storage, undefined, choice);
+    expect((await first.send("get_status", {})).network).toBe("devnet");
+    await first.send("set_network", { network: "testnet" });
+    expect((await wallet(storage, undefined, choice).send("get_status", {})).network).toBe("testnet");
+    expect(await code(first.send("set_network", { network: "mainnet" as Network }))).toBe("invalid_input");
+  });
+
+  it("asks only the chosen network", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    await send("set_network", { network: "testnet" });
+    asked.length = 0;
+    await send("get_wallet_assets_balance", {});
+    const prepared = await send("prepare_transfer", { to: RECIPIENT, amount: "1000000" });
+    expect(prepared.network).toBe("testnet");
+    await send("confirm_transaction", { pending_id: prepared.pending_id });
+    expect(new Set(asked)).toEqual(new Set(["testnet"]));
+  });
+
+  it("drops a prepared transfer when the network changes", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const prepared = await send("prepare_transfer", { to: RECIPIENT, amount: "1000000" });
+    await send("set_network", { network: "testnet" });
+    const before = sent.length;
+    expect(await code(send("confirm_transaction", { pending_id: prepared.pending_id }))).toBe("expired");
+    expect(sent).toHaveLength(before);
+  });
+
+  it("sends where it prepared, even if another tab changed the stored choice", async () => {
+    const choice = network();
+    const { send } = wallet(undefined, undefined, choice);
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const prepared = await send("prepare_transfer", { to: RECIPIENT, amount: "1000000" });
+    await choice.set("testnet");
+    asked.length = 0;
+    await send("confirm_transaction", { pending_id: prepared.pending_id });
+    expect(asked).toEqual(["devnet"]);
   });
 });

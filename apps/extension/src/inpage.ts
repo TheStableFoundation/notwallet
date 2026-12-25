@@ -2,7 +2,7 @@
 // secrets: everything it can do is a request the background may refuse.
 
 import { decodeBase58, fromBase64, toBase64 } from "../../../packages/browser-wallet/src/base58";
-import { CHAIN, WALLET_NAME } from "../../../packages/browser-wallet/src/standard";
+import { CHAINS, WALLET_NAME } from "../../../packages/browser-wallet/src/standard";
 
 const FEATURES = ["solana:signTransaction", "solana:signAndSendTransaction", "solana:signMessage"] as const;
 
@@ -30,7 +30,7 @@ const listeners = new Set<(properties: object) => void>();
 
 function setAccount(address?: string) {
   accounts = address
-    ? [{ address, publicKey: decodeBase58(address), chains: [CHAIN], features: FEATURES }]
+    ? [{ address, publicKey: decodeBase58(address), chains: CHAINS, features: FEATURES }]
     : [];
   for (const listener of listeners) listener({ accounts });
 }
@@ -54,7 +54,7 @@ const wallet = {
   version: "1.0.0",
   name: WALLET_NAME,
   icon: __ICON__,
-  chains: [CHAIN],
+  chains: CHAINS,
   get accounts() {
     return accounts;
   },

@@ -1,4 +1,6 @@
-// Only the encrypted envelope is ever persisted.
+// What is persisted: the encrypted envelope, and which network is chosen.
+
+import { isNetwork, type Network } from "./protocol";
 
 export type Envelope = {
   v: number;
@@ -17,6 +19,15 @@ export type VaultStorage = {
   clear(): Promise<void>;
 };
 
+/** The chosen network. Not secret, and kept apart from the vault. */
+export type NetworkStorage = {
+  get(): Promise<Network>;
+  set(network: Network): Promise<void>;
+};
+
+/** No choice yet means devnet, where every wallet started. */
+const chosen = (value: unknown): Network => (isNetwork(value) ? value : "devnet");
+
 /** Memory-only storage that outlives an idle extension worker. */
 export type SessionKeys = {
   get(): Promise<{ key: string; expires: number } | null>;
@@ -33,6 +44,7 @@ function check(stored: Envelope | null | undefined, expected: string | null) {
 const DATABASE = "notwallet";
 const STORE = "vault";
 const KEY = "envelope";
+const NETWORK_KEY = "network";
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -41,7 +53,7 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-export function indexedDbStorage(factory: IDBFactory = indexedDB): VaultStorage {
+function database(factory: IDBFactory) {
   const open = () => {
     const req = factory.open(DATABASE, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
@@ -62,6 +74,19 @@ export function indexedDbStorage(factory: IDBFactory = indexedDB): VaultStorage 
       db.close();
     }
   };
+  return { open, run };
+}
+
+export function indexedDbNetwork(factory: IDBFactory = indexedDB): NetworkStorage {
+  const { run } = database(factory);
+  return {
+    get: async () => chosen(await run("readonly", (s) => s.get(NETWORK_KEY))),
+    set: async (network) => void (await run("readwrite", (s) => s.put(network, NETWORK_KEY))),
+  };
+}
+
+export function indexedDbStorage(factory: IDBFactory = indexedDB): VaultStorage {
+  const { open, run } = database(factory);
   return {
     get: async () => (await run("readonly", (s) => s.get(KEY))) ?? null,
     // Read and write share one transaction, so the check can't be raced.
@@ -119,5 +144,10 @@ export function extensionStorage(local: StorageArea): VaultStorage {
     },
   };
 }
+export function extensionNetwork(local: StorageArea): NetworkStorage {
+  const choice = area<string>(local, NETWORK_KEY);
+  return { get: async () => chosen(await choice.get()), set: choice.set };
+}
+
 export const extensionSessionKeys = (session: StorageArea): SessionKeys =>
   area<{ key: string; expires: number }>(session, "key");

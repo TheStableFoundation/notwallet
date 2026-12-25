@@ -6,7 +6,7 @@ import { createEngine } from "../../../packages/browser-wallet/src/engine";
 import type { Request } from "../../../packages/browser-wallet/src/protocol";
 import { createSites, isApprovalMessage, isSiteMessage } from "./sites";
 import { httpRpc } from "../../../packages/browser-wallet/src/rpc";
-import { extensionSessionKeys, extensionStorage } from "../../../packages/browser-wallet/src/storage";
+import { extensionNetwork, extensionSessionKeys, extensionStorage } from "../../../packages/browser-wallet/src/storage";
 import initWasm, { Wallet } from "../../../packages/browser-wallet/wasm/smbcloud_wallet_wasm.js";
 
 const ready = initWasm().then(() =>
@@ -14,7 +14,8 @@ const ready = initWasm().then(() =>
     session: new Wallet(),
     storage: extensionStorage(browser.storage.local),
     sessionKeys: extensionSessionKeys(browser.storage.session),
-    rpc: httpRpc(__RPC_URL__),
+    network: extensionNetwork(browser.storage.local),
+    rpc: { devnet: httpRpc(__RPC_URLS__.devnet), testnet: httpRpc(__RPC_URLS__.testnet) },
   }),
 );
 

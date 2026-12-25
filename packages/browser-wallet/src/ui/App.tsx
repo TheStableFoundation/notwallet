@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { WalletClientError, type Send } from "../client";
-import type { Status } from "../protocol";
+import { NETWORKS, type Network, type Status } from "../protocol";
 import { ExtensionHome, Home } from "./Home";
 import type { ExternalSigner } from "../standard";
 import "./wallet.css";
@@ -292,6 +292,35 @@ function Locked({ send, onDone }: { send: Send; onDone: () => void }) {
   );
 }
 
+export const NETWORK_NAMES: Record<Network, string> = { devnet: "Devnet", testnet: "Testnet" };
+
+function NetworkSwitch({
+  network,
+  disabled,
+  onChange,
+}: {
+  network: Network;
+  disabled: boolean;
+  onChange: (network: Network) => void;
+}) {
+  return (
+    <select
+      className="nw-badge"
+      aria-label="Network"
+      title="Coins on test networks have no value"
+      value={network}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value as Network)}
+    >
+      {NETWORKS.map((name) => (
+        <option key={name} value={name}>
+          {NETWORK_NAMES[name]} (test)
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function App({
   send,
   findExtension,
@@ -308,13 +337,16 @@ export function App({
   const extension = useAction();
   useEffect(() => findExtension?.((found) => setSigner(() => found)), [findExtension]);
   const [status, setStatus] = useState<Status["status"] | null>(null);
+  const [network, setNetwork] = useState<Network>("devnet");
+  const switching = useAction();
   const [failed, setFailed] = useState("");
   /** Keeps onboarding mounted while the new phrase is backed up. */
   const [onboarding, setOnboarding] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const { status } = await send("get_status", {});
+      const { status, network } = await send("get_status", {});
+      setNetwork(network);
       setStatus(status);
       if (status === "empty") setOnboarding(true);
     } catch (error) {
@@ -339,12 +371,16 @@ export function App({
   else if (status === "locked") screen = <Locked send={send} onDone={finish} />;
   else if (status === "empty" || (onboarding && status === "unlocked")) {
     screen = <Welcome send={send} onDone={finish} />;
-  } else if (status === "unlocked") screen = <Home send={send} onChange={refresh} extra={settings} />;
+  } else if (status === "unlocked") {
+    // Keyed by network: switching starts again from the home screen.
+    screen = <Home key={network} network={network} send={send} onChange={refresh} extra={settings} />;
+  }
 
   const offerExtension = signer && (status === "locked" || status === "empty");
   if (signer && extensionAddress) {
     screen = (
       <ExtensionHome
+        key={network}
         send={send}
         signer={signer}
         address={extensionAddress}
@@ -357,11 +393,19 @@ export function App({
     <div className="nw">
       <header>
         <span className="nw-brand">NotWallet</span>
-        <span className="nw-badge" title="Coins on this network have no value">
-          Devnet test network
-        </span>
+        <NetworkSwitch
+          network={network}
+          disabled={switching.busy || !status}
+          onChange={(next) =>
+            switching.run(async () => {
+              await send("set_network", { network: next });
+              await refresh();
+            })
+          }
+        />
       </header>
       <main>
+        <ErrorText>{switching.error}</ErrorText>
         {screen}
         {offerExtension && !extensionAddress && (
           <>

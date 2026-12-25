@@ -21,6 +21,7 @@
 }
 .nw-brand { font-weight: 700; font-size: 1.25rem; }
 .nw-badge { background: var(--nw-ink); padding: 0.2rem 0.6rem; font-size: 0.875rem; }
+.nw header select.nw-badge { width: auto; margin: 0; border: 0; background: var(--nw-ink); color: #fff; font-size: 0.875rem; cursor: pointer; }
 .nw main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
 .nw h1 { font-size: 2rem; line-height: 1.1; margin: 0 0 1rem; }
 .nw h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; }

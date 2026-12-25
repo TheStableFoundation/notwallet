@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import browser from "webextension-polyfill";
 import "../../../packages/browser-wallet/src/ui/wallet.css";
 
-const { protocol, hostname } = new URL(__RPC_URL__);
+const { protocol, hostname } = new URL(__RPC_URLS__.devnet);
 const server = { origins: [`${protocol}//${hostname}/*`] };
 
 export function ServerAccess({ children }: { children: ReactNode }) {
@@ -26,7 +26,7 @@ export function ServerAccess({ children }: { children: ReactNode }) {
     <div className="nw">
       <header>
         <span className="nw-brand">NotWallet</span>
-        <span className="nw-badge">Devnet test network</span>
+        <span className="nw-badge">Test networks</span>
       </header>
       <main>
         <h1>Allow access to {hostname}</h1>
