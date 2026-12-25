@@ -1,7 +1,12 @@
-// The wallet's only way to the network. The upstream is fixed to devnet until
-// the mainnet gate in .agents/specs/browser-wallet/spec.md is met.
+// The wallet's only way to the network. The upstreams are Solana's public test
+// networks. Mainnet is not one of them until the gate in
+// .agents/specs/browser-wallet/spec.md is met.
 
-export const UPSTREAM = "https://api.devnet.solana.com";
+export const UPSTREAMS = {
+  devnet: "https://api.devnet.solana.com",
+  testnet: "https://api.testnet.solana.com",
+} as const;
+export type Network = keyof typeof UPSTREAMS;
 export const REQUESTS_PER_MINUTE = 120;
 /** A signed transaction is at most 1232 bytes, so requests stay small. */
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -45,9 +50,20 @@ const reply = (status: number, body: unknown) =>
 const refuse = (status: number, message: string) =>
   reply(status, { jsonrpc: "2.0", id: null, error: { code: -32600, message } });
 
+/** One limiter for every network, so switching doesn't raise a client's limit. */
+const limit = createLimiter(REQUESTS_PER_MINUTE);
+
+/** Answers an RPC route. `network` comes from the URL, so it is checked. */
+export function route(request: Request, network: string, clientAddress: string) {
+  if (!Object.hasOwn(UPSTREAMS, network)) return refuse(404, "Unknown network.");
+  // X-Real-IP is set by nginx; X-Forwarded-For can be supplied by the client.
+  return proxy(request, network as Network, request.headers.get("x-real-ip") ?? clientAddress, limit);
+}
+
 /** Forwards one allowed call. Addresses and bodies are never logged. */
 export async function proxy(
   request: Request,
+  network: Network,
   client: string,
   allow: (key: string) => boolean,
   fetcher: typeof fetch = fetch,
@@ -71,7 +87,7 @@ export async function proxy(
   if (!Array.isArray(params)) return refuse(400, "Unreadable request.");
 
   try {
-    const upstream = await fetcher(UPSTREAM, {
+    const upstream = await fetcher(UPSTREAMS[network], {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: body.id ?? 1, method: body.method, params }),
@@ -80,7 +96,7 @@ export async function proxy(
     if (!upstream.ok) return refuse(502, "The network is busy. Try again.");
     return reply(200, await upstream.json());
   } catch {
-    console.error("RPC upstream failed for", body.method);
+    console.error("RPC upstream failed for", network, body.method);
     return refuse(502, "Could not reach the network. Try again.");
   }
 }
