@@ -39,9 +39,11 @@ export default function AssetsView({
   const { environment } = useNetworkEnvironment();
   const [assets, setAssets] = React.useState<BalanceV1[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [failed, setFailed] = React.useState(false);
   const fetchWalletAssetsBalance = async () => {
     try {
       setLoading(true);
+      setFailed(false);
       // Fetch BACH balance
       const tokenList = await invoke<BalanceV1[]>("get_wallet_assets_balance", {
         network: environment,
@@ -53,6 +55,7 @@ export default function AssetsView({
     } catch (err) {
       error(`Error fetching balances: ${err}`);
       setAssets([]);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -93,7 +96,7 @@ export default function AssetsView({
       {assets.length === 0 ? (
         <Box sx={{ textAlign: "center", py: 4 }}>
           <Typography variant="body2" color="text.secondary">
-            {t.noAssetsFound}
+            {failed ? t.assetsUnavailable : t.noAssetsFound}
           </Typography>
         </Box>
       ) : (

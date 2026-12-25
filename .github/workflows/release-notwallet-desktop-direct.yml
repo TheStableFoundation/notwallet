@@ -153,6 +153,7 @@ jobs:
           echo XLP_BASE_URL=${{ secrets.XLP_BASE_URL }} >> .env
           echo XLP_BASE_URL_LOCAL=${{ secrets.XLP_BASE_URL_LOCAL }} >> .env
           echo XLP_API_KEY=${{ secrets.XLP_API_KEY }} >> .env
+          echo XLP_API_KEY_TEST=${{ secrets.XLP_API_KEY_TEST }} >> .env
           echo DEPLOY_KEY=${{ secrets.DEPLOY_KEY }} >> .env
           echo STRIPE_PUBLISHABLE_KEY=${{ secrets.STRIPE_PUBLISHABLE_KEY }} >> .env
 
@@ -242,6 +243,7 @@ jobs:
           echo XLP_BASE_URL=${{ secrets.XLP_BASE_URL }} >> .env
           echo XLP_BASE_URL_LOCAL=${{ secrets.XLP_BASE_URL_LOCAL }} >> .env
           echo XLP_API_KEY=${{ secrets.XLP_API_KEY }} >> .env
+          echo XLP_API_KEY_TEST=${{ secrets.XLP_API_KEY_TEST }} >> .env
           echo DEPLOY_KEY=${{ secrets.DEPLOY_KEY }} >> .env
           echo STRIPE_PUBLISHABLE_KEY=${{ secrets.STRIPE_PUBLISHABLE_KEY }} >> .env
 

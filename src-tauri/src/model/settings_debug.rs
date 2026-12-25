@@ -2,6 +2,7 @@ use {
     log::warn,
     serde::{Deserialize, Serialize},
     serde_json::Value,
+    smbcloud_wallet_core_model::models::environment::Environment,
     tsync::tsync,
 };
 
@@ -98,5 +99,13 @@ impl XlpEnvironment {
             XlpEnvironment::Development => dotenv!("XLP_BASE_URL_LOCAL"),
             XlpEnvironment::Production => dotenv!("XLP_BASE_URL"),
         }
+    }
+}
+
+/// The data API reads mainnet with a live key and devnet with a test key.
+pub fn xlp_api_key(network: &Environment) -> &'static str {
+    match network {
+        Environment::Mainnet => dotenv!("XLP_API_KEY"),
+        _ => dotenv!("XLP_API_KEY_TEST"),
     }
 }

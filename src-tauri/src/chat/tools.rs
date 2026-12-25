@@ -16,6 +16,7 @@ use {
             network::USER_AGENT,
             store::{store, STORE_ACTIVE_KEYPAIR},
         },
+        model::settings_debug::xlp_api_key,
         settings::commands::{get_network_environment, get_xlp_environment},
     },
     async_trait::async_trait,
@@ -211,15 +212,11 @@ impl WalletTools {
                 let wallet = active_wallet(&self.app)?;
                 let xlp = get_xlp_environment(self.app.clone()).await;
                 let label = Environment::from_value(json!(network.to_string()));
-                let held = wallet_token_list(
-                    xlp.base_url(),
-                    network,
-                    &wallet.pubkey,
-                    dotenv!("XLP_API_KEY"),
-                    USER_AGENT,
-                )
-                .await
-                .map_err(|e| unavailable("the balance", e))?;
+                let api_key = xlp_api_key(&network);
+                let held =
+                    wallet_token_list(xlp.base_url(), network, &wallet.pubkey, api_key, USER_AGENT)
+                        .await
+                        .map_err(|e| unavailable("the balance", e))?;
                 Ok(balances(&label, &held.data))
             }
             "find_verified_token" => Ok(find_token(text(args, "query")?)),
