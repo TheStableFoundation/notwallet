@@ -14,7 +14,7 @@ name = "notwallet"
 description = "NotWallet monorepo: Tauri app, web apps and browser extension."
 
 [project]
-id = 35                     # smbCloud project: The Stable Foundation
+id = 2457                   # smbCloud project: NotWallet (team: The Stable Foundation)
 name = "notwallet"
 repository = "notwallet"
 runner = 255                # mandatory: activates monorepo mode
@@ -23,7 +23,7 @@ description = "NotWallet monorepo: Tauri app, web apps and browser extension."
 # ── app.notwallet.eu (Astro SSR) ─────────────────────────────────────────────
 # Run by the `notwallet-app` systemd user unit of the `git` account.
 [[projects]]
-id = 35
+id = 2457
 frontend_app_id = "9af0f393-9a30-4b4f-b2e5-cde31539b7e6"
 deploy_repo_id = 164
 name = "notwallet-app"
@@ -39,7 +39,7 @@ package_manager = "pnpm"
 
 # ── notwallet.eu (Astro SSR, marketing only) ─────────────────────────────────
 [[projects]]
-id = 35
+id = 2457
 frontend_app_id = "72fedac9-0aa5-43b9-b3c2-877d64f717be"
 deploy_repo_id = 164
 name = "notwallet-web"
