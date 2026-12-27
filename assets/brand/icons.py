@@ -69,6 +69,8 @@ def extension_icons(source, directory):
 
 
 def main():
+    render(MAC, 256).save(ROOT / "assets/brand/readme-icon.png")
+
     extension = ROOT / "apps/extension"
     extension_icons(TOOLBAR, extension / "public")
     extension_icons(SAFARI_TOOLBAR, extension / "icons-safari")
