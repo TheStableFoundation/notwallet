@@ -9,7 +9,7 @@
     <br />
     <a href="#about">About</a>
     ·
-    <a href="#about">Download</a>
+    <a href="#download">Download</a>
     ·
     <a href="./docs">Documentation</a>
     ·
@@ -27,6 +27,13 @@ Not just a crypto wallet: remittance, payment, DAO, DeFi. You name it.
 - [Google Play Store](https://play.google.com/store/apps/details?id=xyz.notwallet.NotWallet)
 - [Microsoft Store](https://apps.microsoft.com/detail/xpdcnnd1ql3vm7)
 - [Apple App Store (Apple Watch only)](https://apps.apple.com/se/app/notwallet-crypto-watch/id6749650386)
+
+## Web app and browser extension
+
+Both work only on Solana's test networks, devnet and testnet, whose coins have no value.
+
+- [Web app](https://app.notwallet.eu)
+- Browser extension (beta): not publicly listed in a store yet. You can [build it from source](./apps/extension/README.md).
 
 ---
 
