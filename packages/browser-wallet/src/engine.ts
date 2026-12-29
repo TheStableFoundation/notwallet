@@ -153,8 +153,14 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
     return { lamports: String(balance.value), tokens };
   }
 
-  const networkFee = async (network: Network, message: string) =>
-    String((await rpc[network]("getFeeForMessage", [message, { commitment: COMMITMENT }])).value ?? 5000);
+  async function networkFee(network: Network, message: string) {
+    const { value } = await rpc[network]("getFeeForMessage", [message, { commitment: COMMITMENT }]);
+    // A guess could show less than the network takes.
+    if (value === null || value === undefined) {
+      throw new Refused("network", "Could not read the network fee. Try again.");
+    }
+    return String(value);
+  }
 
   /** Looks up what a transfer needs and has Rust build it for `from`. */
   async function transfer(from: string, args: any) {
