@@ -218,12 +218,13 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
   async function prepareTransfer(args: any) {
     const { request, decimals, network } = await transfer(await activeAddress(), args);
     const prepared = call("prepare_transfer", request);
+    const network_fee = await networkFee(network, prepared.message);
     pending.set(prepared.pending_id, network);
     return {
       pending_id: prepared.pending_id,
       network,
       summary: prepared.summary,
-      network_fee: await networkFee(network, prepared.message),
+      network_fee,
       decimals,
     };
   }
@@ -327,12 +328,13 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
           `This transaction has expired or was not made for ${network}. NotWallet won't sign it.`,
         );
       }
+      const network_fee = await networkFee(network, prepared.message);
       pending.set(prepared.pending_id, network);
       return {
         pending_id: prepared.pending_id,
         network,
         description: prepared.description,
-        network_fee: await networkFee(network, prepared.message),
+        network_fee,
       };
     },
     async sign_transaction(args) {
