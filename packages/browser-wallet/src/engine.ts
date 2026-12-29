@@ -50,6 +50,15 @@ function text(args: any, name: string): string {
   return value;
 }
 
+/** Token-2022 mints can keep part of every transfer. */
+function takesTransferFee(mint: any): boolean {
+  const config = mint.extensions?.find((e: any) => e.extension === "transferFeeConfig")?.state;
+  // Both, so a fee that is about to start counts too.
+  return [config?.olderTransferFee, config?.newerTransferFee].some(
+    (fee) => fee && Number(fee.transferFeeBasisPoints) > 0 && Number(fee.maximumFee) > 0,
+  );
+}
+
 export function createEngine({ session, storage, network: choice, rpc, sessionKeys, now }: Dependencies) {
   const clock = now ?? (() => Math.floor(Date.now() / 1000));
   let lastUsed = clock();
@@ -160,6 +169,10 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
     if (mint) {
       const info = (await ask("getAccountInfo", [mint, { encoding: "jsonParsed", commitment: COMMITMENT }])).value;
       if (!info?.data?.parsed) throw new Refused("invalid_input", "That token was not found.");
+      // The summary shows the amount sent as the amount received.
+      if (takesTransferFee(info.data.parsed.info)) {
+        throw new Refused("invalid_input", "That token takes its own fee on every transfer. NotWallet can't send it yet.");
+      }
       program = info.owner;
       decimals = info.data.parsed.info.decimals;
     }
@@ -292,11 +305,22 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
     build_transfer: buildTransfer,
     async prepare_site_transaction(args) {
       // A site may name a network other than the chosen one.
-      const network: Network = isNetwork(args.network) ? args.network : await choice.get();
+      const named: unknown = args.network;
+      if (named !== undefined && !isNetwork(named)) throw new Refused("invalid_input", "Unknown network");
+      const network: Network = named ?? (await choice.get());
       const prepared = call("prepare_site", {
         transaction: text(args, "transaction"),
         account: text(args, "account"),
       });
+      // The name is only the site's word, and signed bytes work on whichever
+      // network knows the blockhash. So ask the named one.
+      const { value } = await rpc[network]("isBlockhashValid", [prepared.blockhash, { commitment: "processed" }]);
+      if (!value) {
+        throw new Refused(
+          "rejected",
+          `This transaction has expired or was not made for ${network}. NotWallet won't sign it.`,
+        );
+      }
       pending.set(prepared.pending_id, network);
       return {
         pending_id: prepared.pending_id,

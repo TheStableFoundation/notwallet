@@ -435,10 +435,12 @@ impl Session {
         let rejected = |e: &dyn std::fmt::Display| CommandError::new("rejected", e);
         let message = parse_transaction(&args.transaction).map_err(|e| rejected(&e))?;
         let description = describe(&message, &user).map_err(|e| rejected(&e))?;
+        let blockhash = message.recent_blockhash().to_string();
         let message = STANDARD.encode(message.serialize());
         let pending_id = self.hold(args.transaction, now)?;
         Ok(json!({
             "pending_id": pending_id,
+            "blockhash": blockhash,
             "message": message,
             "description": description,
         }))

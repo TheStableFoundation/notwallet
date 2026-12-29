@@ -25,13 +25,21 @@ function memory<T>() {
 }
 
 const sent: string[] = [];
+const BLOCKHASH = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
+/** Blockhashes the network under test knows. */
+let validOn: string[] = [BLOCKHASH];
+let mintAccount: unknown = null;
 // Shaped like the Solana JSON-RPC results the engine reads.
 const rpc = (async (method: string, params: any[] = []) => {
   switch (method) {
+    case "isBlockhashValid":
+      return { value: validOn.includes(params[0]) };
+    case "getAccountInfo":
+      return { value: mintAccount };
     case "getMultipleAccounts":
       return { value: params[0].map(() => null) };
     case "getLatestBlockhash":
-      return { value: { blockhash: "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi" } };
+      return { value: { blockhash: BLOCKHASH } };
     case "getMinimumBalanceForRentExemption":
       return 2039280;
     case "getFeeForMessage":
@@ -196,5 +204,57 @@ describe("protocol", () => {
     asked.length = 0;
     await send("confirm_transaction", { pending_id: prepared.pending_id });
     expect(asked).toEqual(["devnet"]);
+  });
+
+  it("signs a site's transaction only if the named network knows its blockhash", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const { accounts } = await send("get_all_keypairs", {});
+    const account = accounts[0].pubkey;
+    const { transaction } = await send("build_transfer", { from: account, to: RECIPIENT, amount: "1000000" });
+    const request = { transaction, account, network: "devnet" as Network };
+
+    const prepared = await send("prepare_site_transaction", request);
+    expect(prepared.network).toBe("devnet");
+
+    // Made for another network and labelled devnet.
+    validOn = [];
+    expect(await code(send("prepare_site_transaction", request))).toBe("rejected");
+    validOn = [BLOCKHASH];
+  });
+
+  it("refuses a network it does not know instead of using the chosen one", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const request = { transaction: "AA==", account: "x", network: "nowhere" as Network };
+    expect(await code(send("prepare_site_transaction", request))).toBe("invalid_input");
+  });
+
+  it("refuses a token that takes its own fee, and sends one that takes none", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    const fee = (points: number, maximumFee: number) => ({ transferFeeBasisPoints: points, maximumFee });
+    const mint = (older: object, newer: object) => ({
+      owner: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      data: {
+        parsed: {
+          info: {
+            decimals: 6,
+            extensions: [
+              { extension: "transferFeeConfig", state: { olderTransferFee: older, newerTransferFee: newer } },
+            ],
+          },
+        },
+      },
+    });
+    const { accounts } = await send("get_all_keypairs", {});
+    // A token goes to a wallet's token account, so the recipient has to be an ordinary wallet.
+    const input = { to: accounts[0].pubkey, amount: "1000000", mint: "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo" };
+
+    mintAccount = mint(fee(0, 0), fee(100, 5000));
+    expect(await code(send("prepare_transfer", input))).toBe("invalid_input");
+    mintAccount = mint(fee(0, 0), fee(0, 0));
+    expect((await send("prepare_transfer", input)).summary.received).toBe("997500");
+    mintAccount = null;
   });
 });
