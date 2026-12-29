@@ -26,7 +26,7 @@ export function ServerAccess({ children }: { children: ReactNode }) {
     <div className="nw">
       <header>
         <span className="nw-brand">NotWallet</span>
-        <span className="nw-badge">Test networks</span>
+        <span className="nw-badge">{__NETWORKS__.includes("mainnet") ? "Beta" : "Test networks"}</span>
       </header>
       <main>
         <h1>Allow access to {hostname}</h1>

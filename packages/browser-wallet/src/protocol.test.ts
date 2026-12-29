@@ -74,13 +74,18 @@ const on = (name: Network): Rpc =>
     return rpc(method, params);
   }) as Rpc;
 
-function wallet(storage: VaultStorage = memory<Envelope>(), sessionKeys?: SessionKeys, choice = network()) {
+function wallet(
+  storage: VaultStorage = memory<Envelope>(),
+  sessionKeys?: SessionKeys,
+  choice = network(),
+  mainnet = false,
+) {
   const time = { now: 1_000 };
   const engine = createEngine({
     session: new Wallet(),
     storage,
     network: choice,
-    rpc: { devnet: on("devnet"), testnet: on("testnet") },
+    rpc: { devnet: on("devnet"), testnet: on("testnet"), mainnet: mainnet ? on("mainnet") : undefined },
     sessionKeys,
     now: () => time.now,
   });
@@ -265,5 +270,32 @@ describe("protocol", () => {
     fee = null;
     expect(await code(send("prepare_transfer", { to: RECIPIENT, amount: "1000000" }))).toBe("network");
     fee = 5000;
+  });
+
+  it("offers mainnet only to a shell that gives it an RPC", async () => {
+    const storage = memory<Envelope>();
+    const choice = network();
+    const without = wallet(storage, undefined, choice);
+    expect((await without.send("get_status", {})).networks).toEqual(["devnet", "testnet"]);
+    expect(await code(without.send("set_network", { network: "mainnet" }))).toBe("invalid_input");
+
+    const offering = wallet(storage, undefined, choice, true);
+    expect((await offering.send("get_status", {})).networks).toEqual(["devnet", "testnet", "mainnet"]);
+    expect((await offering.send("get_status", {})).network).toBe("devnet");
+    await offering.send("set_network", { network: "mainnet" });
+    expect((await offering.send("get_status", {})).network).toBe("mainnet");
+    // A stored choice this build doesn't offer.
+    expect((await without.send("get_status", {})).network).toBe("devnet");
+  });
+
+  it("asks only mainnet once it is chosen", async () => {
+    const { send } = wallet(undefined, undefined, network(), true);
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    await send("set_network", { network: "mainnet" });
+    asked.length = 0;
+    const prepared = await send("prepare_transfer", { to: RECIPIENT, amount: "1000000" });
+    await send("confirm_transaction", { pending_id: prepared.pending_id });
+    expect(prepared.network).toBe("mainnet");
+    expect(new Set(asked)).toEqual(new Set(["mainnet"]));
   });
 });

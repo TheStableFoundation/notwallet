@@ -9,7 +9,8 @@ import { ErrorText, Form, message, NETWORK_NAMES, Password, Phrase, Remove, useA
 const SOL_DECIMALS = 9;
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
 const explorer = (signature: string, network: Network) =>
-  `https://explorer.solana.com/tx/${signature}?cluster=${network}`;
+  // Mainnet is the explorer's default and has no cluster name of its own.
+  `https://explorer.solana.com/tx/${signature}${network === "mainnet" ? "" : `?cluster=${network}`}`;
 
 type View = "home" | "send" | "receive" | "settings";
 
@@ -115,7 +116,7 @@ export function Home({
         </button>
         <button onClick={() => setView("receive")}>Receive</button>
       </div>
-      {balances?.lamports === "0" && (
+      {network !== "mainnet" && balances?.lamports === "0" && (
         <p>
           Get free test SOL from the{" "}
           <a href="https://faucet.solana.com" target="_blank" rel="noreferrer">
@@ -124,7 +125,7 @@ export function Home({
           .
         </p>
       )}
-      <p className="nw-hint">Swapping and buying arrive when the wallet moves to mainnet.</p>
+      <p className="nw-hint">Swapping isn't available yet.</p>
       <button className="nw-link" onClick={() => setView("settings")}>
         Settings
       </button>
@@ -180,7 +181,7 @@ function SendScreen({
           <a href={explorer(sent.signature, sent.network)} target="_blank" rel="noreferrer">
             Check that it went through
           </a>
-          .
+          before you send it again.
         </p>
         <button onClick={onBack}>Done</button>
       </section>
@@ -194,7 +195,10 @@ function SendScreen({
         <h1>Check before you send</h1>
         <dl>
           <dt>Network</dt>
-          <dd>{NETWORK_NAMES[prepared.network]}</dd>
+          <dd>
+            {NETWORK_NAMES[prepared.network]}
+            {prepared.network === "mainnet" && ", real money"}
+          </dd>
           <dt>To</dt>
           <dd className="nw-address">{summary.recipient}</dd>
           <dt>They receive</dt>

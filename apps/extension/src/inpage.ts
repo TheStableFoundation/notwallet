@@ -2,9 +2,11 @@
 // secrets: everything it can do is a request the background may refuse.
 
 import { decodeBase58, fromBase64, toBase64 } from "../../../packages/browser-wallet/src/base58";
-import { CHAINS, WALLET_NAME } from "../../../packages/browser-wallet/src/standard";
+import { chainOf, WALLET_NAME } from "../../../packages/browser-wallet/src/standard";
 
 const FEATURES = ["solana:signTransaction", "solana:signAndSendTransaction", "solana:signMessage"] as const;
+
+const CHAINS = __NETWORKS__.map(chainOf);
 
 const waiting = new Map<number, (reply: any) => void>();
 let nextId = 0;

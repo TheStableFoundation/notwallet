@@ -141,8 +141,8 @@ export function createSites(engine: Engine) {
         case "signMessage":
           if (!address || request.params?.account !== address) return { error: "Connect this site first." };
           if (request.method === "signMessage") return ask(origin, request);
-          if (request.params.chain && !networkOf(request.params.chain)) {
-            return { error: "NotWallet only works on Solana's devnet and testnet." };
+          if (request.params.chain && !__NETWORKS__.some((n) => chainOf(n) === request.params.chain)) {
+            return { error: "NotWallet doesn't work on that network." };
           }
           return ask(origin, await onNetwork(request));
         default:

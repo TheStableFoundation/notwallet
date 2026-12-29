@@ -9,7 +9,7 @@ import { fromUnits } from "../../../packages/browser-wallet/src/amount";
 import { fromBase64 } from "../../../packages/browser-wallet/src/base58";
 import type { Network, PreparedSite, SiteAction, Status } from "../../../packages/browser-wallet/src/protocol";
 import { networkOf } from "../../../packages/browser-wallet/src/standard";
-import { ErrorText, message, NETWORK_NAMES, Password, useAction } from "../../../packages/browser-wallet/src/ui/App";
+import { badgeClass, ErrorText, message, networkLabel, Password, useAction } from "../../../packages/browser-wallet/src/ui/App";
 import "../../../packages/browser-wallet/src/ui/wallet.css";
 import "./wallet.css";
 import { ServerAccess } from "./server-access";
@@ -104,7 +104,7 @@ function Approve() {
     <div className="nw">
       <header>
         <span className="nw-brand">NotWallet</span>
-        {network && <span className="nw-badge">{NETWORK_NAMES[network]} (test)</span>}
+        {network && <span className={badgeClass(network)}>{networkLabel(network)}</span>}
       </header>
       <main>
         <p className="nw-address">{origin}</p>
@@ -145,6 +145,11 @@ function Approve() {
         {status === "unlocked" && signing && (
           <>
             <h1>{request.method === "signTransaction" ? "Sign this transaction?" : "Send this transaction?"}</h1>
+            {network === "mainnet" && (
+              <p>
+                <strong>This is real money on mainnet.</strong>
+              </p>
+            )}
             {transaction && (
               <dl>
                 {transaction.description.actions.map((action, i) => (

@@ -15,7 +15,11 @@ const ready = initWasm().then(() =>
     storage: extensionStorage(browser.storage.local),
     sessionKeys: extensionSessionKeys(browser.storage.session),
     network: extensionNetwork(browser.storage.local),
-    rpc: { devnet: httpRpc(__RPC_URLS__.devnet), testnet: httpRpc(__RPC_URLS__.testnet) },
+    rpc: {
+      devnet: httpRpc(__RPC_URLS__.devnet),
+      testnet: httpRpc(__RPC_URLS__.testnet),
+      mainnet: __RPC_URLS__.mainnet ? httpRpc(__RPC_URLS__.mainnet) : undefined,
+    },
   }),
 );
 

@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { WalletClientError, type Send } from "../client";
-import { NETWORKS, type Network, type Status } from "../protocol";
+import type { Network, Status } from "../protocol";
 import { ExtensionHome, Home } from "./Home";
 import type { ExternalSigner } from "../standard";
 import "./wallet.css";
@@ -292,29 +292,35 @@ function Locked({ send, onDone }: { send: Send; onDone: () => void }) {
   );
 }
 
-export const NETWORK_NAMES: Record<Network, string> = { devnet: "Devnet", testnet: "Testnet" };
+export const NETWORK_NAMES: Record<Network, string> = { devnet: "Devnet", testnet: "Testnet", mainnet: "Mainnet" };
+export const networkLabel = (network: Network) =>
+  network === "mainnet" ? NETWORK_NAMES[network] : `${NETWORK_NAMES[network]} (test)`;
+/** Mainnet coins are real money, so its badge stands out. */
+export const badgeClass = (network: Network) => (network === "mainnet" ? "nw-badge nw-real" : "nw-badge");
 
 function NetworkSwitch({
   network,
+  networks,
   disabled,
   onChange,
 }: {
   network: Network;
+  networks: Network[];
   disabled: boolean;
   onChange: (network: Network) => void;
 }) {
   return (
     <select
-      className="nw-badge"
+      className={badgeClass(network)}
       aria-label="Network"
-      title="Coins on test networks have no value"
+      title={network === "mainnet" ? "Coins on mainnet are real money" : "Coins on test networks have no value"}
       value={network}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as Network)}
     >
-      {NETWORKS.map((name) => (
+      {networks.map((name) => (
         <option key={name} value={name}>
-          {NETWORK_NAMES[name]} (test)
+          {networkLabel(name)}
         </option>
       ))}
     </select>
@@ -338,6 +344,7 @@ export function App({
   useEffect(() => findExtension?.((found) => setSigner(() => found)), [findExtension]);
   const [status, setStatus] = useState<Status["status"] | null>(null);
   const [network, setNetwork] = useState<Network>("devnet");
+  const [networks, setNetworks] = useState<Network[]>([]);
   const switching = useAction();
   const [failed, setFailed] = useState("");
   /** Keeps onboarding mounted while the new phrase is backed up. */
@@ -345,8 +352,9 @@ export function App({
 
   const refresh = useCallback(async () => {
     try {
-      const { status, network } = await send("get_status", {});
+      const { status, network, networks } = await send("get_status", {});
       setNetwork(network);
+      setNetworks(networks);
       setStatus(status);
       if (status === "empty") setOnboarding(true);
     } catch (error) {
@@ -395,6 +403,7 @@ export function App({
         <span className="nw-brand">NotWallet</span>
         <NetworkSwitch
           network={network}
+          networks={networks}
           disabled={switching.busy || !status}
           onChange={(next) =>
             switching.run(async () => {

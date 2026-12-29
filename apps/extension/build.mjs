@@ -18,7 +18,10 @@ const DEFAULT_RPC = "https://app.notwallet.eu/api/rpc";
 const rpc = process.env.NOTWALLET_RPC || DEFAULT_RPC;
 // A test build sends every network to the one address it was given.
 const rpcFor = (network) => (rpc === DEFAULT_RPC ? `${DEFAULT_RPC}/${network}` : rpc);
-const rpcUrls = { devnet: rpcFor("devnet"), testnet: rpcFor("testnet") };
+// Safari is a test network beta on TestFlight, and its texts promise no real money.
+const networks = browser === "safari" ? ["devnet", "testnet"] : ["devnet", "testnet", "mainnet"];
+const rpcUrls = Object.fromEntries(networks.map((network) => [network, rpcFor(network)]));
+const shared = { __NETWORKS__: JSON.stringify(networks) };
 const outDir = resolve(here, `dist_${browser}`);
 
 // Everything that ends up in a bundle, for the third-party notices.
@@ -39,7 +42,7 @@ await build({
   root: resolve(here, "src"),
   base: "./",
   publicDir: resolve(here, "public"),
-  define: { __RPC_URLS__: JSON.stringify(rpcUrls) },
+  define: { ...shared, __RPC_URLS__: JSON.stringify(rpcUrls) },
   plugins: [react(), collect],
   // The screens live in packages/browser-wallet; one copy of React.
   resolve: { dedupe: ["react", "react-dom"] },
@@ -68,7 +71,7 @@ for (const name of ["content", "inpage"]) {
     configFile: false,
     publicDir: false,
     plugins: [collect],
-    define: { __ICON__: JSON.stringify(`data:image/png;base64,${icon}`) },
+    define: { ...shared, __ICON__: JSON.stringify(`data:image/png;base64,${icon}`) },
     build: {
       outDir,
       emptyOutDir: false,
@@ -89,6 +92,7 @@ if (browser === "chrome") {
   manifest.minimum_chrome_version = "116";
 } else if (browser === "safari") {
   manifest.background = { scripts: ["background.js"], type: "module" };
+  manifest.description = "A self-custody wallet for Solana's test networks, devnet and testnet. Distributed by Splitfire AB.";
   // 18: the first Safari that runs content scripts in the page's own world.
   manifest.browser_specific_settings = { safari: { strict_min_version: "18.0" } };
 } else {
