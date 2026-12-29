@@ -17,6 +17,7 @@ const METHODS = new Set([
   "getMultipleAccounts",
   "getTokenAccountsByOwner",
   "getLatestBlockhash",
+  "isBlockhashValid",
   "getFeeForMessage",
   "getMinimumBalanceForRentExemption",
   "simulateTransaction",

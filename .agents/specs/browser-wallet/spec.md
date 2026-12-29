@@ -118,6 +118,7 @@ are not: they sign in one step, and here signing needs a prepared and confirmed 
 | Amounts | Integers in the smallest unit (`u64`). No floating point. |
 | Fee | `FEE_BPS` = 25, rounded down, taken out of the amount, to `THE_STABLE_FOUNDATION_TREASURY_WALLET_FEE`. No fee instruction when it rounds to 0. |
 | Token accounts | Associated token accounts, created idempotently for recipient and treasury, paid by the sender |
+| Token fees | A Token-2022 mint that takes its own transfer fee is refused: the summary could not say what arrives |
 | Summary | Amount, recipient, amount received, fee, network fee, account rent |
 
 The native `create_token_account` creates a random, non-associated account. `wallet-tx` must not
@@ -148,6 +149,9 @@ does this. `prepare_swap` rejects a transaction unless all of these hold, and sa
 | Messages | Shown as text. Bytes that are not UTF-8 are refused in the window. |
 | Chain | `solana:devnet` and `solana:testnet`. A request runs on the chain it names, or the chosen network if it names none, and the window shows which. Any other chain is refused. |
 
+The chain a site names is not trusted: signed bytes work on whichever network knows their
+blockhash. A transaction is refused unless the named network says the blockhash is valid.
+
 The web app using the extension builds the transfer itself and keeps no vault for it.
 
 ### Safari
@@ -172,7 +176,7 @@ share the wallet's origin. Buy Crypto redirects to Stripe's hosted page at `cryp
 |---------------------------|------|
 | `/api/rpc/devnet`, `/api/rpc/testnet` | Forward to that network's public RPC. Any other name is a 404. They share one limit. |
 | `/api/rpc` | Devnet, for good: released extensions call it. |
-| All three | Only `getBalance`, `getAccountInfo`, `getMultipleAccounts`, `getTokenAccountsByOwner`, `getLatestBlockhash`, `getFeeForMessage`, `getMinimumBalanceForRentExemption`, `simulateTransaction`, `sendTransaction`, `getSignatureStatuses`. 120 requests a minute per address. |
+| All three | Only `getBalance`, `getAccountInfo`, `getMultipleAccounts`, `getTokenAccountsByOwner`, `getLatestBlockhash`, `isBlockhashValid`, `getFeeForMessage`, `getMinimumBalanceForRentExemption`, `simulateTransaction`, `sendTransaction`, `getSignatureStatuses`. 120 requests a minute per address. |
 | `/api/swap/quote`, `/api/swap/build` | Relays to Jupiter. Added with mainnet. |
 | `/api/balances`, `/api/assets` | Added with mainnet for prices and names; API keys stay on the server. Test network balances come from the RPC routes. |
 
