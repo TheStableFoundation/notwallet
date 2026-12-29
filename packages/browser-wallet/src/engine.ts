@@ -153,8 +153,14 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
     return { lamports: String(balance.value), tokens };
   }
 
-  const networkFee = async (network: Network, message: string) =>
-    String((await rpc[network]("getFeeForMessage", [message, { commitment: COMMITMENT }])).value ?? 5000);
+  async function networkFee(network: Network, message: string) {
+    const { value } = await rpc[network]("getFeeForMessage", [message, { commitment: COMMITMENT }]);
+    // A guess could show less than the network takes.
+    if (value === null || value === undefined) {
+      throw new Refused("network", "Could not read the network fee. Try again.");
+    }
+    return String(value);
+  }
 
   /** Looks up what a transfer needs and has Rust build it for `from`. */
   async function transfer(from: string, args: any) {
@@ -212,12 +218,13 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
   async function prepareTransfer(args: any) {
     const { request, decimals, network } = await transfer(await activeAddress(), args);
     const prepared = call("prepare_transfer", request);
+    const network_fee = await networkFee(network, prepared.message);
     pending.set(prepared.pending_id, network);
     return {
       pending_id: prepared.pending_id,
       network,
       summary: prepared.summary,
-      network_fee: await networkFee(network, prepared.message),
+      network_fee,
       decimals,
     };
   }
@@ -321,12 +328,13 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
           `This transaction has expired or was not made for ${network}. NotWallet won't sign it.`,
         );
       }
+      const network_fee = await networkFee(network, prepared.message);
       pending.set(prepared.pending_id, network);
       return {
         pending_id: prepared.pending_id,
         network,
         description: prepared.description,
-        network_fee: await networkFee(network, prepared.message),
+        network_fee,
       };
     },
     async sign_transaction(args) {

@@ -25,6 +25,7 @@ function memory<T>() {
 }
 
 const sent: string[] = [];
+let fee: number | null = 5000;
 const BLOCKHASH = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
 /** Blockhashes the network under test knows. */
 let validOn: string[] = [BLOCKHASH];
@@ -43,7 +44,7 @@ const rpc = (async (method: string, params: any[] = []) => {
     case "getMinimumBalanceForRentExemption":
       return 2039280;
     case "getFeeForMessage":
-      return { value: 5000 };
+      return { value: fee };
     case "sendTransaction":
       sent.push(params[0]);
       return "signature";
@@ -256,5 +257,13 @@ describe("protocol", () => {
     mintAccount = mint(fee(0, 0), fee(0, 0));
     expect((await send("prepare_transfer", input)).summary.received).toBe("997500");
     mintAccount = null;
+  });
+
+  it("shows no transfer when the network gives no fee", async () => {
+    const { send } = wallet();
+    await send("import_solana_wallet", { phrase: PHRASE, password: PASSWORD });
+    fee = null;
+    expect(await code(send("prepare_transfer", { to: RECIPIENT, amount: "1000000" }))).toBe("network");
+    fee = 5000;
   });
 });

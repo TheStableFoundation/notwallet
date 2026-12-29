@@ -33,7 +33,10 @@ Not just a crypto wallet: remittance, payment, DAO, DeFi. You name it.
 Both work only on Solana's test networks, devnet and testnet, whose coins have no value.
 
 - [Web app](https://app.notwallet.eu)
-- Browser extension (beta): not publicly listed in a store yet. You can [build it from source](./apps/extension/README.md).
+- Browser extension (beta):
+  - [Chrome Web Store](https://chromewebstore.google.com/detail/flfkioopmjhmjhlalapljikbipelidji)
+  - [Safari on Mac, through TestFlight](https://testflight.apple.com/join/zHSbhrfA)
+  - [Build it from source](./apps/extension/README.md)
 
 ---
 
