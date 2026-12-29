@@ -1,8 +1,8 @@
 # NotWallet browser extension
 
 The same wallet as app.notwallet.eu: the Rust in `crates/wallet-*` compiled to WebAssembly and the
-screens in `packages/browser-wallet`. It works on Solana's test networks, devnet and testnet, with a
-switch in the header. Its vault is separate from the web app's; the same recovery phrase restores
+screens in `packages/browser-wallet`. It works on Solana's mainnet, devnet and testnet, with a switch
+in the header. The Safari build is on the test networks only. Its vault is separate from the web app's; the same recovery phrase restores
 either one.
 
 The background worker owns the unlocked wallet. It reaches the network only through

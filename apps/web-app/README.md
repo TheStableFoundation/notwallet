@@ -12,7 +12,8 @@ pnpm build && pnpm start    # production server, reads .env if present
 ```
 
 The wallet's screens and keys live in `packages/browser-wallet` and `crates/wallet-*`. It reaches
-the network only through `/api/rpc/devnet` and `/api/rpc/testnet`. `/api/rpc` stays on devnet for
+the network only through `/api/rpc/devnet` and `/api/rpc/testnet`. The extension also uses
+`/api/rpc/mainnet`, which the web app itself doesn't offer. `/api/rpc` stays on devnet for
 released extensions.
 
 Buy Crypto redirects to Stripe's hosted onramp and needs `STRIPE_SECRET_KEY` (see

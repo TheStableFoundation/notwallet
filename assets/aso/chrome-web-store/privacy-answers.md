@@ -3,7 +3,7 @@
 ## Single purpose
 
 ```text
-A Solana wallet: it holds your keys, sends and receives on Solana's test networks, and lets websites you connect ask you to sign.
+A Solana wallet: it holds your keys, sends and receives on Solana, and lets websites you connect ask you to sign.
 ```
 
 ## Permission justifications
@@ -23,7 +23,7 @@ Locks the wallet after 15 minutes without use.
 Host permission
 
 ```text
-https://app.notwallet.eu is the only server the extension contacts. It forwards balance lookups and signed transactions to Solana devnet or testnet.
+https://app.notwallet.eu is the only server the extension contacts. It forwards balance lookups and signed transactions to Solana mainnet, devnet or testnet.
 ```
 
 Content scripts on all https sites (also `localhost` and `127.0.0.1`, for people building sites)
