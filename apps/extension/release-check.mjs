@@ -26,6 +26,11 @@ export function releaseProblems(dist) {
     !files.some((file) => file.endsWith(".js") && readFileSync(file, "utf8").includes("127.0.0.1:8899")),
     "the build points at a local validator",
   );
+  expect(
+    !manifest.browser_specific_settings?.safari ||
+      !files.some((file) => file.endsWith(".js") && readFileSync(file, "utf8").includes("/api/rpc/mainnet")),
+    "the Safari build offers mainnet",
+  );
   expect(manifest.version === version, `the build is ${manifest.version}, package.json is ${version}: rebuild`);
   // Limits from developer.chrome.com/docs/extensions/reference/manifest.
   expect(manifest.name.length <= 75, "the name is over 75 characters");

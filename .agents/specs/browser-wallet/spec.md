@@ -5,7 +5,7 @@
 | Status       | In Progress |
 | Owner        | Seto Elkahfi |
 | Created      | 2026-12-23 |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-29 |
 | Services     | `crates/wallet-keys`, `crates/wallet-tx`, `crates/wallet-wasm`, `packages/browser-wallet`, `apps/web-app`, `apps/extension` |
 
 ## 1. Summary
@@ -13,7 +13,8 @@
 app.notwallet.eu and the browser extension become one non-custodial Solana wallet in two shells.
 Keys, the vault and transaction checks are Rust compiled to WebAssembly. The screens and the
 message protocol are one TypeScript package. The server relays RPC and swap requests and never
-sees a key. It runs on Solana's test networks, devnet and testnet.
+sees a key. It runs on Solana's devnet and testnet, and the Chrome and Firefox extension also on
+mainnet.
 
 How to read this spec: §5 and §6 are the contract. §10 lists the invariants that must hold in
 production, each with the test and the production check that verify them. §8 holds risks and open
@@ -39,7 +40,7 @@ storage, a background script that only logs, a box drawn on every page and a rep
 
 - The Amethyst chat, hardware wallets, and sync between devices.
 - Changing how the Tauri app stores keys (open item 1).
-- Mainnet, until the gate in §5 is met.
+- Mainnet in the web app and the Safari extension. A release with mainnet waits for the gate in §5.
 - Protecting an unlocked wallet from malware on the device or a malicious browser extension.
 
 ## 5. Requirements
@@ -83,8 +84,8 @@ phrase.
 
 | Command | Unlocked | Notes |
 |---------|----------|-------|
-| `get_status` | no | `empty`, `locked` or `unlocked`, and the network |
-| `set_network` | no | `devnet` or `testnet`. Discards anything prepared. |
+| `get_status` | no | `empty`, `locked` or `unlocked`, the network and the offered networks |
+| `set_network` | no | A network the shell offers. Discards anything prepared. |
 | `onboarding_create_wallet` | no | Takes the password. Returns the phrase once, for confirmation. |
 | `import_solana_wallet` | no | Takes phrase and password. A phrase already in the vault is refused. |
 | `unlock`, `lock` | no | Failed unlocks do not say why |
@@ -106,7 +107,8 @@ are not: they sign in one step, and here signing needs a prepared and confirmed 
 
 | Rule | Value |
 |------|-------|
-| Choice | `devnet` or `testnet`. Keys, vault and addresses are the same on both. |
+| Choice | `devnet`, `testnet` or `mainnet`. Keys, vault and addresses are the same on all. |
+| Offered | Chrome and Firefox extension: all three. Web app and Safari: `devnet` and `testnet`. A stored choice that isn't offered reads as `devnet`. |
 | Default | `devnet`, so a wallet from before the switch does not move |
 | Stored | Beside the vault, unencrypted (`network` in IndexedDB or `chrome.storage.local`) |
 | Prepared transactions | Sent only on the network they were prepared on, even if the stored choice changes in another tab. `set_network` discards them. |
@@ -147,7 +149,7 @@ does this. `prepare_swap` rejects a transaction unless all of these hold, and sa
 | Signing | Every request opens an approval window. One window at a time, closed or unanswered after 5 minutes means declined. |
 | Transactions | Signed only when every instruction can be described: SOL transfer, `TransferChecked`, idempotent associated token account creation, and compute budget with a capped priority fee. The active account is the only signer. Anything else is refused. |
 | Messages | Shown as text. Bytes that are not UTF-8 are refused in the window. |
-| Chain | `solana:devnet` and `solana:testnet`. A request runs on the chain it names, or the chosen network if it names none, and the window shows which. Any other chain is refused. |
+| Chain | The offered networks: `solana:devnet`, `solana:testnet`, and `solana:mainnet` in Chrome and Firefox. A request runs on the chain it names, or the chosen network if it names none, and the window shows which. Any other chain is refused. |
 
 The chain a site names is not trusted: signed bytes work on whichever network knows their
 blockhash. A transaction is refused unless the named network says the blockhash is valid.
@@ -174,7 +176,7 @@ share the wallet's origin. Buy Crypto redirects to Stripe's hosted page at `cryp
 
 | Route on app.notwallet.eu | Rule |
 |---------------------------|------|
-| `/api/rpc/devnet`, `/api/rpc/testnet` | Forward to that network's public RPC. Any other name is a 404. They share one limit. |
+| `/api/rpc/devnet`, `/api/rpc/testnet`, `/api/rpc/mainnet` | Forward to that network's public RPC. Any other name is a 404. They share one limit. |
 | `/api/rpc` | Devnet, for good: released extensions call it. |
 | All three | Only `getBalance`, `getAccountInfo`, `getMultipleAccounts`, `getTokenAccountsByOwner`, `getLatestBlockhash`, `isBlockhashValid`, `getFeeForMessage`, `getMinimumBalanceForRentExemption`, `simulateTransaction`, `sendTransaction`, `getSignatureStatuses`. 120 requests a minute per address. |
 | `/api/swap/quote`, `/api/swap/build` | Relays to Jupiter. Added with mainnet. |
@@ -184,9 +186,16 @@ Wallet addresses, signatures and request bodies are not logged.
 
 ### Mainnet gate (locked)
 
-Web and extension run on devnet and testnet. Mainnet needs all of: a review of the vault and signing code by
-someone other than its author, an RPC provider configured on the server, and the owner's go-ahead.
-Until then the server has no mainnet upstream and the builds offer no mainnet switch.
+Releasing mainnet needs all of:
+
+| Condition | State (2026-12-29) |
+|-----------|--------------------|
+| A review of the vault and signing code by someone other than its author | Open: no reviewer named |
+| An RPC provider configured on the server | Solana's public mainnet endpoint, chosen by the owner |
+| The owner's go-ahead | Given |
+
+Until the review, `notwallet-app` is not deployed with the mainnet route and no store gets a build
+that offers mainnet.
 
 ## 6. Design / Proposed Solution
 
@@ -259,11 +268,12 @@ instead of a password is left for later because the vault must restore across br
 6. **The swap program list is not checked against real Jupiter output.** Routes may use programs
    the list rejects.
    Done when: recorded mainnet transactions for SOL, USDC and BACH pairs pass, as fixtures.
-7. **No mainnet RPC provider or reviewer is chosen.** The public mainnet RPC answers 403 to web
-   origins.
+7. **No mainnet reviewer is chosen, and the public RPC will not scale.** It answers 403 to web
+   origins, so the server forwards to it and all users share its limits.
    The RPC may be NotWallet's own service in front of other providers (NotDAX developer API spec). That
    spec does not offer raw JSON-RPC or transaction sending yet, which this wallet needs.
-   Done when: both are named in §5.
+   Done when: the reviewer is named in §5, and the owner has decided when to move to a paid
+   provider.
 8. **The approval flow has no test in CI.** It was checked by hand in Chromium with a scripted
    browser. Firefox has been built and linted, not run.
    Done when: CI loads the extension and covers decline, approve and refusal.
@@ -285,7 +295,7 @@ The extension store uploads are done by hand by the owner.
 | I4 | One phrase gives one set of addresses everywhere. | `crates/wallet-keys/tests/vectors.rs` | Restore a devnet phrase in the Tauri app, web and extension and compare the first 3 addresses |
 | I5 | The bytes signed are the bytes summarised, once. | `crates/wallet-wasm/tests/signing.rs` | One devnet transfer decoded on-chain matches its summary |
 | I6 | A swap breaking any swap rule is never signed. | `crates/wallet-tx/tests/swap.rs` | Recorded real transactions, not hand-built ones, pass the same checks |
-| I7 | Nothing reaches mainnet before the gate. | `apps/web-app/src/lib/rpc-proxy.test.ts` | `/api/rpc/mainnet` answers 404, and every upstream in `UPSTREAMS` is a test network |
+| I7 | Only a shell that offers mainnet reaches it, and no release does before the gate. | `packages/browser-wallet/src/protocol.test.ts`; `apps/extension/release-check.mjs` for Safari | `/api/rpc/mainnet` answers 404 until the gate is met |
 | I8 | RPC and Jupiter fixtures have the shape the real services return. | none yet (open item 6) | Fixtures are recorded from live responses, with the date in the file |
 | I9 | A site gets a signature only after approval, and only for a fully described transaction. | `crates/wallet-tx/tests/describe.rs` for the description; the approval flow is open item 8 | On devnet, a memo transaction from a test page cannot be approved |
 | I10 | Without access to the server, no wallet screen is shown, only the request for it. | none yet (open item 8) | In Safari, deny access, open the wallet, then allow it |

@@ -24,12 +24,15 @@ describe("rpc proxy", () => {
     }
   });
 
-  it("has no mainnet upstream", () => {
-    expect(Object.keys(UPSTREAMS)).toEqual(["devnet", "testnet"]);
+  it("forwards mainnet to Solana's public endpoint", async () => {
+    const fetcher = upstream();
+    await run('{"id":1,"method":"getBalance","params":["x"]}', fetcher, undefined, "mainnet");
+    expect(fetcher.mock.calls[0][0]).toBe("https://api.mainnet-beta.solana.com");
+    expect(Object.keys(UPSTREAMS)).toEqual(["devnet", "testnet", "mainnet"]);
   });
 
   it("answers 404 for any other network", async () => {
-    for (const network of ["mainnet", "mainnet-beta", "toString", ""]) {
+    for (const network of ["mainnet-beta", "localnet", "toString", ""]) {
       expect((await route(request('{"method":"getBalance"}'), network, "1.2.3.4")).status).toBe(404);
     }
   });

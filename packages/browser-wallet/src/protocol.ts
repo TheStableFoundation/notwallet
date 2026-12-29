@@ -3,8 +3,8 @@
 
 export const PROTOCOL_VERSION = 1;
 
-/** Solana's test networks. Mainnet waits for the gate in the spec. */
-export const NETWORKS = ["devnet", "testnet"] as const;
+/** Every network the wallet knows. A shell offers the ones it gives the engine an RPC for. */
+export const NETWORKS = ["devnet", "testnet", "mainnet"] as const;
 export type Network = (typeof NETWORKS)[number];
 export const isNetwork = (value: unknown): value is Network => NETWORKS.includes(value as Network);
 
@@ -19,6 +19,8 @@ export type Account = {
 export type Status = {
   status: "empty" | "locked" | "unlocked";
   network: Network;
+  /** The networks this wallet offers. */
+  networks: Network[];
 };
 
 export type TokenBalance = {

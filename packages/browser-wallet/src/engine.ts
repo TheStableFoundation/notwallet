@@ -3,6 +3,7 @@
 
 import {
   isNetwork,
+  NETWORKS,
   PROTOCOL_VERSION,
   type Command,
   type Network,
@@ -29,7 +30,8 @@ export type Dependencies = {
   session: Session;
   storage: VaultStorage;
   network: NetworkStorage;
-  rpc: Record<Network, Rpc>;
+  /** One per offered network. Devnet, the default, is always one. */
+  rpc: { devnet: Rpc } & Partial<Record<Network, Rpc>>;
   /** Set in the extension, whose worker is stopped when idle. */
   sessionKeys?: SessionKeys;
   now?: () => number;
@@ -60,6 +62,15 @@ function takesTransferFee(mint: any): boolean {
 }
 
 export function createEngine({ session, storage, network: choice, rpc, sessionKeys, now }: Dependencies) {
+  const offered = NETWORKS.filter((name) => rpc[name]);
+  const isOffered = (value: unknown): value is Network => isNetwork(value) && offered.includes(value);
+  /** A stored choice this build doesn't offer reads as devnet. */
+  const current = async (): Promise<Network> => {
+    const stored = await choice.get();
+    return isOffered(stored) ? stored : "devnet";
+  };
+  /** Only for offered networks, which every caller has checked. */
+  const on = (network: Network) => rpc[network]!;
   const clock = now ?? (() => Math.floor(Date.now() / 1000));
   let lastUsed = clock();
   let queue: Promise<unknown> = Promise.resolve();
@@ -132,7 +143,7 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
   }
 
   async function balances(address: string) {
-    const ask = rpc[await choice.get()];
+    const ask = on(await current());
     const [balance, ...owned] = await Promise.all([
       ask("getBalance", [address, { commitment: COMMITMENT }]),
       ...TOKEN_PROGRAMS.map((programId) =>
@@ -154,7 +165,7 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
   }
 
   async function networkFee(network: Network, message: string) {
-    const { value } = await rpc[network]("getFeeForMessage", [message, { commitment: COMMITMENT }]);
+    const { value } = await on(network)("getFeeForMessage", [message, { commitment: COMMITMENT }]);
     // A guess could show less than the network takes.
     if (value === null || value === undefined) {
       throw new Refused("network", "Could not read the network fee. Try again.");
@@ -164,8 +175,8 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
 
   /** Looks up what a transfer needs and has Rust build it for `from`. */
   async function transfer(from: string, args: any) {
-    const network = await choice.get();
-    const ask = rpc[network];
+    const network = await current();
+    const ask = on(network);
     const to = text(args, "to").trim();
     const amount = text(args, "amount");
     const mint: string | undefined = args.mint || undefined;
@@ -252,7 +263,7 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
   }
 
   async function send({ transaction, network }: { transaction: string; network: Network }) {
-    const signature = await rpc[network]("sendTransaction", [
+    const signature = await on(network)("sendTransaction", [
       transaction,
       { encoding: "base64", preflightCommitment: COMMITMENT },
     ]);
@@ -262,10 +273,10 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
   const commands: Record<Command, (args: any) => Promise<unknown>> = {
     async get_status() {
       const status = unlocked() ? "unlocked" : (await storage.get()) ? "locked" : "empty";
-      return { status, network: await choice.get() };
+      return { status, network: await current(), networks: offered };
     },
     async set_network(args) {
-      if (!isNetwork(args?.network)) throw new Refused("invalid_input", "Unknown network");
+      if (!isOffered(args?.network)) throw new Refused("invalid_input", "Unknown network");
       await choice.set(args.network);
       pending.clear();
       return {};
@@ -313,15 +324,15 @@ export function createEngine({ session, storage, network: choice, rpc, sessionKe
     async prepare_site_transaction(args) {
       // A site may name a network other than the chosen one.
       const named: unknown = args.network;
-      if (named !== undefined && !isNetwork(named)) throw new Refused("invalid_input", "Unknown network");
-      const network: Network = named ?? (await choice.get());
+      if (named !== undefined && !isOffered(named)) throw new Refused("invalid_input", "Unknown network");
+      const network: Network = named ?? (await current());
       const prepared = call("prepare_site", {
         transaction: text(args, "transaction"),
         account: text(args, "account"),
       });
       // The name is only the site's word, and signed bytes work on whichever
       // network knows the blockhash. So ask the named one.
-      const { value } = await rpc[network]("isBlockhashValid", [prepared.blockhash, { commitment: "processed" }]);
+      const { value } = await on(network)("isBlockhashValid", [prepared.blockhash, { commitment: "processed" }]);
       if (!value) {
         throw new Refused(
           "rejected",

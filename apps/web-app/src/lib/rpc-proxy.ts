@@ -1,10 +1,11 @@
-// The wallet's only way to the network. The upstreams are Solana's public test
-// networks. Mainnet is not one of them until the gate in
-// .agents/specs/browser-wallet/spec.md is met.
+// The wallet's only way to the network. The upstreams are Solana's public
+// endpoints. Mainnet's refuses browsers, and every user shares this server's
+// rate limit there.
 
 export const UPSTREAMS = {
   devnet: "https://api.devnet.solana.com",
   testnet: "https://api.testnet.solana.com",
+  mainnet: "https://api.mainnet-beta.solana.com",
 } as const;
 export type Network = keyof typeof UPSTREAMS;
 export const REQUESTS_PER_MINUTE = 120;

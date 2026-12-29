@@ -3,11 +3,10 @@
 
 import { encodeBase58, fromBase64 } from "./base58";
 import { WalletClientError } from "./client";
-import { isNetwork, NETWORKS, type Network } from "./protocol";
+import { isNetwork, type Network } from "./protocol";
 
 export const WALLET_NAME = "NotWallet";
 export const chainOf = (network: Network) => `solana:${network}` as const;
-export const CHAINS = NETWORKS.map(chainOf);
 export function networkOf(chain: string): Network | null {
   const network = chain.replace(/^solana:/, "");
   return chain.startsWith("solana:") && isNetwork(network) ? network : null;
